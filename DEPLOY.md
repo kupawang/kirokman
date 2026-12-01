@@ -1,4 +1,29 @@
-# 배포 안내: Cloudflare Pages + justicestone.kr
+# 배포 안내: justicestone.kr
+
+## 추천 경로: GitHub Pages (새 계정 필요 없음)
+
+`main`에 커밋하면 `.github/workflows/deploy.yml`이 자동으로 빌드해 올립니다. 이미 준비된 것과 남은 것:
+
+- [x] 배포 워크플로 (빌드 → GitHub Pages, `CNAME`=justicestone.kr)
+- [x] GitHub 계정에 justicestone.kr 도메인 확인 신청 (남이 이 도메인을 Pages에 못 쓰게 막는 절차)
+- [ ] **결정**: 저장소를 공개로 바꾸기(무료) 또는 GitHub Pro 가입(유료). 비공개 저장소는 무료 요금제에서 Pages를 못 씁니다.
+- [ ] 저장소 Settings → Pages → Source를 **GitHub Actions**로, Custom domain에 `justicestone.kr` 입력, Enforce HTTPS 체크
+- [ ] 카페24 → 도메인관리 → DNS 관리(justicestone.kr)에서 아래 레코드 추가 (카페24 로그인 필요)
+
+| 종류 | 호스트 | 값 |
+|---|---|---|
+| TXT | `_github-pages-challenge-kupawang` | `f224f8fe5206ca15933d80d8bae809` |
+| A | (비움, 즉 justicestone.kr) | `185.199.108.153` |
+| A | (비움) | `185.199.109.153` |
+| A | (비움) | `185.199.110.153` |
+| A | (비움) | `185.199.111.153` |
+| CNAME | `www` | `kupawang.github.io` |
+
+TXT를 넣고 몇 분 뒤 https://github.com/settings/pages_verified_domains/justicestone.kr 에서 **Verify**를 누릅니다.
+
+---
+
+# 다른 경로: Cloudflare Pages
 
 2026-12-02 기준. Claude가 밤사이 할 수 있는 것은 여기까지 해 두었고, **로그인·가입·인증이 필요한 단계만** 남았습니다.
 
