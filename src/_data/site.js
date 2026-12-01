@@ -4,7 +4,7 @@ export default {
   title: "기록맨",                       // 사이트 이름 (미정: justicestone 등)
   tagline: "공부하는 변리사의 지식재산 위키와 기록",
   description: "변리사 정의석이 특허·상표·디자인 실무를 공부하며 매일 정리하는 지식재산 위키. 책·영화 리뷰, 만들기, 브랜딩 기록을 곁들입니다.",
-  url: process.env.SITE_URL || "https://example.kr", // 도메인 확정 후 교체
+  url: process.env.SITE_URL || "https://justicestone.kr",
   language: "ko",
   locale: "ko_KR",
   // 공개 전까지 검색엔진 차단. 공개할 때 true 또는 SITE_INDEXING=true
