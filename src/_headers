@@ -1,0 +1,12 @@
+# Cloudflare Pages 응답 헤더
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/assets/*
+  Cache-Control: public, max-age=604800
+
+# Cloudflare가 주는 *.pages.dev 미리보기 주소는 검색에서 빼기
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex

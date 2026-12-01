@@ -11,6 +11,7 @@ permalink: /
   <h2>최근 고친 위키</h2>
   <ul class="list">{% for p in collections.wikiRecent | head(8) %}<li><time datetime="{{ p | updated | isoDate }}">{{ p | updated | isoDate }}</time> <a href="{{ p.url }}">{{ p.data.title }}</a></li>{% endfor %}</ul>
   <p><a href="/wiki/">위키 전체 보기 →</a></p>
+  <p class="meta"><a href="/now/">지금 하는 것 →</a></p>
 </section>
 
 <section>

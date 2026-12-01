@@ -31,7 +31,7 @@ ul.list, ul.index { list-style: none; padding: 0; margin: 0; }
 ul.list li { display: flex; gap: .8rem; padding: .3rem 0; align-items: baseline; flex-wrap: wrap; }
 ul.list time { color: var(--muted); font: .85rem var(--mono); min-width: 6.2rem; }
 ul.index li { padding: .35rem 0; border-bottom: 1px solid var(--line); }
-ul.index li span { display: block; color: var(--muted); font-size: .9rem; }
+ul.index li span:not(.tag) { display: block; color: var(--muted); font-size: .9rem; }
 .tag { color: var(--muted); font-size: .8rem; border: 1px solid var(--line); border-radius: 3px; padding: 0 .35rem; }
 .stars, .rating { color: #b5832a; letter-spacing: .05em; }
 .rating span { color: var(--muted); letter-spacing: 0; font-size: .9rem; }
@@ -43,3 +43,7 @@ ul.index li span { display: block; color: var(--muted); font-size: .9rem; }
 .sources h2, .related h2 { font-size: 1rem; }
 .disclaimer { margin-top: 2.5rem; color: var(--muted); font-size: .8rem; }
 section.hello { margin-bottom: 2.5rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+form.search input { width: 100%; font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--fg); margin-bottom: 1.2rem; }
+footer.site p { margin: .2rem 0; }
+@media (max-width: 30rem) { header.site { flex-direction: column; gap: .3rem; } }

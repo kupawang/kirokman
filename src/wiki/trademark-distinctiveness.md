@@ -3,6 +3,7 @@ title: 상표의 식별력
 summary: 상표가 누구의 상품인지 구별하게 해 주는 힘. 식별력이 없으면 등록을 받을 수 없다.
 category: trademark
 date: 2026-12-01
+plan: 2
 keywords: [식별력, 상표법 제33조, 기술적 표장, 사용에 의한 식별력]
 related: [trademark-similarity]
 sources:
