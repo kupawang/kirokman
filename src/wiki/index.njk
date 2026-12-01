@@ -12,7 +12,7 @@ layout: layouts/base.njk
 <section class="cat" id="{{ cat.key }}">
   <h2>{{ cat.name }} <small>{{ items.length }}</small></h2>
   {% if items.length %}
-  <ul class="index">{% for p in items %}<li><a href="{{ p.url }}">{{ p.data.title }}</a>{% if p.data.summary %} <span>{{ p.data.summary }}</span>{% endif %}</li>{% endfor %}</ul>
+  <ul class="index">{% for p in items %}<li><a href="{{ p.url }}">{{ p.data.title }}</a>{% if p.data.draft %} <span class="tag">초안</span>{% endif %}{% if p.data.summary %} <span>{{ p.data.summary }}</span>{% endif %}</li>{% endfor %}</ul>
   {% else %}<p class="empty">아직 항목이 없습니다.</p>{% endif %}
 </section>
 {% endfor %}

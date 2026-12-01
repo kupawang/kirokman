@@ -1,0 +1,13 @@
+---
+title: 검색
+permalink: /search/
+layout: layouts/base.njk
+---
+<h1>검색</h1>
+<form role="search" class="search" onsubmit="return false">
+  <label for="q" class="sr">검색어</label>
+  <input id="q" type="search" placeholder="예: 식별력, 우선심사" autocomplete="off" autofocus>
+</form>
+<ul class="index" id="results" aria-live="polite"></ul>
+<noscript><p>검색은 자바스크립트가 필요합니다. <a href="/wiki/">위키 목록</a>에서 찾아 주세요.</p></noscript>
+<script src="/assets/search.js" defer></script>

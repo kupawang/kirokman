@@ -3,6 +3,7 @@ title: 상표의 유사 판단
 summary: 두 상표가 비슷한지 외관·호칭·관념을 전체적으로 관찰해 판단한다.
 category: trademark
 date: 2026-12-01
+plan: 4
 updated: 2026-12-02
 keywords: [상표 유사, 외관, 호칭, 관념, 요부관찰]
 related: [trademark-distinctiveness]

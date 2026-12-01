@@ -29,7 +29,15 @@ export default function (eleventyConfig) {
     }
   });
 
+  // 초안(draft: true): 미리보기(npm start)에서만 보이고, 실제 빌드에서는 만들지 않습니다.
+  const isServe = process.env.ELEVENTY_RUN_MODE !== "build";
+  eleventyConfig.addPreprocessor("drafts", "*", (data) => {
+    if (data.draft && !isServe) return false;
+  });
+  eleventyConfig.addGlobalData("isServe", isServe);
+
   eleventyConfig.addPassthroughCopy("src/assets");
+  eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers" });
   eleventyConfig.ignores.add("src/_lib/**");
 
   // 날짜
@@ -47,11 +55,12 @@ export default function (eleventyConfig) {
   eleventyConfig.addFilter("defaultJsonld", (url, title) => defaultGraph(url, title));
   eleventyConfig.addFilter("head", (arr, n) => (arr || []).slice(0, n));
   eleventyConfig.addFilter("byKey", (arr, key, val) => (arr || []).filter((x) => x.data[key] === val));
+  eleventyConfig.addFilter("plain", (html) => String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
   eleventyConfig.addFilter("updated", (page) => page.data.updated || page.date);
 
   // 컬렉션
   const published = (api, glob) =>
-    api.getFilteredByGlob(glob).filter((p) => !p.data.draft && !p.inputPath.endsWith("index.njk"));
+    api.getFilteredByGlob(glob).filter((p) => (isServe || !p.data.draft) && !p.inputPath.endsWith("index.njk"));
   eleventyConfig.addCollection("wiki", (api) =>
     published(api, "src/wiki/**/*.md").sort((a, b) => a.data.title.localeCompare(b.data.title, "ko"))
   );

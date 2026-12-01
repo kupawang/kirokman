@@ -28,13 +28,15 @@
     <a href="/wiki/"{% if "/wiki/" in page.url %} aria-current="page"{% endif %}>위키</a>
     <a href="/notes/"{% if "/notes/" in page.url %} aria-current="page"{% endif %}>노트</a>
     <a href="/about/"{% if page.url == "/about/" %} aria-current="page"{% endif %}>소개</a>
+    <a href="/search/"{% if page.url == "/search/" %} aria-current="page"{% endif %}>검색</a>
   </nav>
 </header>
 <main id="main">
 {{ content | safe }}
 </main>
 <footer class="site">
-  <p>{{ site.author.name }} · {{ site.author.jobTitle }} · <a href="/feed.xml">RSS</a> · <a href="/sitemap.xml">사이트맵</a></p>
+  <p>© {{ site.author.name }} {{ site.author.jobTitle }} · <a href="/now/">지금 하는 것</a> · <a href="/feed.xml">RSS</a></p>
+  <p>이 사이트의 글은 공부 기록이자 일반 정보이며 법률 자문이 아닙니다.</p>
 </footer>
 </body>
 </html>

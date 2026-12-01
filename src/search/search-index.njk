@@ -1,0 +1,8 @@
+---
+permalink: /search-index.json
+eleventyExcludeFromCollections: true
+---
+{%- set out = [] -%}
+{%- for p in collections.wiki -%}{%- set out = (out.push({ t: p.data.title, u: p.url, s: p.data.summary or "", k: (p.data.keywords or []) | join(" "), b: p.content | plain | truncate(400), c: "위키" }), out) -%}{%- endfor -%}
+{%- for p in collections.notes -%}{%- set out = (out.push({ t: p.data.title, u: p.url, s: p.data.summary or "", k: "", b: p.content | plain | truncate(300), c: "노트" }), out) -%}{%- endfor -%}
+{{ out | dump | safe }}
