@@ -1,0 +1,17 @@
+---
+permalink: /llms.txt
+eleventyExcludeFromCollections: true
+---
+# {{ site.title }}
+
+> {{ site.description }}
+
+저자: {{ site.author.name }} ({{ site.author.jobTitle }}) — {{ "/about/" | absUrl }}
+
+## 위키
+{% for cat in site.wikiCategories %}{% set items = collections.wiki | byKey("category", cat.key) %}{% if items.length %}
+### {{ cat.name }}
+{% for p in items %}- [{{ p.data.title }}]({{ p.url | absUrl }}){% if p.data.summary %}: {{ p.data.summary }}{% endif %}
+{% endfor %}{% endif %}{% endfor %}
+## 노트
+- [노트 목록]({{ "/notes/" | absUrl }})

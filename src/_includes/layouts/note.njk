@@ -1,0 +1,11 @@
+---
+layout: layouts/base.njk
+---
+{% set sec = site.noteSections | selectattr("key", "equalto", section) | first %}
+<article class="entry">
+  <p class="crumbs"><a href="/notes/">노트</a> / <a href="/notes/{{ section }}/">{{ sec.name if sec else section }}</a></p>
+  <h1>{{ title }}</h1>
+  {% if rating %}<p class="rating" aria-label="별점 5점 만점에 {{ rating }}점">{{ rating | stars }} <span>{{ rating }}/5</span>{% if work %} · {{ work }}{% endif %}</p>{% endif %}
+  <p class="meta"><time datetime="{{ page.date | isoDate }}">{{ page.date | koDate }}</time></p>
+  <div class="prose">{{ content | safe }}</div>
+</article>

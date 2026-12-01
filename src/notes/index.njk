@@ -1,0 +1,12 @@
+---
+title: 노트
+permalink: /notes/
+layout: layouts/base.njk
+---
+<h1>노트</h1>
+<p class="lede">위키 바깥의 기록. {% for s in site.noteSections %}<a href="/notes/{{ s.key }}/">{{ s.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<ul class="list">
+{% for p in collections.notes %}{% set sec = site.noteSections | selectattr("key", "equalto", p.data.section) | first %}
+<li><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time> <a href="{{ p.url }}">{{ p.data.title }}</a> <span class="tag">{{ sec.name }}</span>{% if p.data.rating %} <span class="stars">{{ p.data.rating | stars }}</span>{% endif %}</li>
+{% endfor %}
+</ul>

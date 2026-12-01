@@ -1,0 +1,17 @@
+---
+title: 소개
+summary: 변리사 정의석 소개. 특허·상표·디자인 실무와 이 사이트를 쓰는 이유.
+permalink: /about/
+layout: layouts/base.njk
+---
+<article class="entry" itemscope>
+<h1>{{ site.author.name }}</h1>
+<p class="summary">{{ site.author.jobTitle }}. {{ site.author.description }}</p>
+<div class="prose">
+<p>(여기에 직접 소개를 써 주세요. 경력, 주로 다루는 분야, 사무소, 연락 방법을 적으면 검색엔진과 AI가 이 사람을 더 정확히 알아봅니다.)</p>
+<h2>이 사이트는</h2>
+<p>실무에서 생긴 질문을 공부해 매일 한 항목씩 위키로 남깁니다. 각 항목에는 처음 쓴 날, 고친 날, 근거가 된 법령·판례·심사기준을 함께 적습니다.</p>
+<h2>주로 다루는 분야</h2>
+<ul>{% for k in site.author.knowsAbout %}<li>{{ k }}</li>{% endfor %}</ul>
+</div>
+</article>

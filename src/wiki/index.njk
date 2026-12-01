@@ -1,0 +1,18 @@
+---
+title: 지식재산 위키
+summary: 특허·상표·디자인 실무를 공부하며 정리하는 항목들. 날마다 하나씩 새로 쓰거나 고칩니다.
+permalink: /wiki/
+layout: layouts/base.njk
+---
+<h1>위키</h1>
+<p class="lede">{{ summary }}</p>
+<p class="meta">항목 {{ collections.wiki.length }}개 · 최근 고침 {% if collections.wikiRecent.length %}{{ collections.wikiRecent[0] | updated | koDate }}{% endif %}</p>
+{% for cat in site.wikiCategories %}
+{% set items = collections.wiki | byKey("category", cat.key) %}
+<section class="cat" id="{{ cat.key }}">
+  <h2>{{ cat.name }} <small>{{ items.length }}</small></h2>
+  {% if items.length %}
+  <ul class="index">{% for p in items %}<li><a href="{{ p.url }}">{{ p.data.title }}</a>{% if p.data.summary %} <span>{{ p.data.summary }}</span>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="empty">아직 항목이 없습니다.</p>{% endif %}
+</section>
+{% endfor %}

@@ -1,0 +1,19 @@
+---
+pagination:
+  data: site.noteSections
+  size: 1
+  alias: sec
+permalink: "/notes/{{ sec.key }}/"
+layout: layouts/base.njk
+eleventyComputed:
+  title: "{{ sec.name }}"
+  summary: "{{ sec.blurb }}"
+
+---
+{% set items = collections.notes | byKey("section", sec.key) %}
+<p class="crumbs"><a href="/notes/">노트</a></p>
+<h1>{{ sec.name }}</h1>
+<p class="lede">{{ sec.blurb }}</p>
+{% if items.length %}
+<ul class="list">{% for p in items %}<li><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time> <a href="{{ p.url }}">{{ p.data.title }}</a>{% if p.data.rating %} <span class="stars">{{ p.data.rating | stars }}</span>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="empty">아직 글이 없습니다.</p>{% endif %}

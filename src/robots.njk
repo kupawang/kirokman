@@ -1,0 +1,14 @@
+---
+permalink: /robots.txt
+eleventyExcludeFromCollections: true
+---
+{% if site.indexing -%}
+User-agent: *
+Allow: /
+
+Sitemap: {{ "/sitemap.xml" | absUrl }}
+{%- else -%}
+# 공개 전: 검색엔진 차단 중 (site.js의 indexing을 true로 바꾸면 열립니다)
+User-agent: *
+Disallow: /
+{%- endif %}

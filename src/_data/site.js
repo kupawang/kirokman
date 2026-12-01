@@ -1,0 +1,35 @@
+// 사이트 전체 설정. 이름·도메인이 정해지면 여기만 고치면 됩니다.
+// 배포 환경변수(SITE_URL, SITE_INDEXING)로 덮어쓸 수도 있습니다.
+export default {
+  title: "기록맨",                       // 사이트 이름 (미정: justicestone 등)
+  tagline: "공부하는 변리사의 지식재산 위키와 기록",
+  description: "변리사 정의석이 특허·상표·디자인 실무를 공부하며 매일 정리하는 지식재산 위키. 책·영화 리뷰, 만들기, 브랜딩 기록을 곁들입니다.",
+  url: process.env.SITE_URL || "https://example.kr", // 도메인 확정 후 교체
+  language: "ko",
+  locale: "ko_KR",
+  // 공개 전까지 검색엔진 차단. 공개할 때 true 또는 SITE_INDEXING=true
+  indexing: process.env.SITE_INDEXING === "true" || false,
+  author: {
+    name: "정의석",
+    alternateName: "Jeong Euiseok",
+    jobTitle: "변리사",
+    description: "특허·상표·디자인을 다루는 대한민국 변리사. 실무에서 생긴 질문을 공부해 위키로 남깁니다.",
+    url: "/about/",
+    // 공신력 있는 프로필 링크(대한변리사회, 사무소, 링크드인 등)를 넣으면 AI·검색엔진이 동일 인물로 묶기 쉬워집니다.
+    sameAs: [],
+    worksFor: { name: "", url: "" },
+    knowsAbout: ["특허", "상표", "디자인", "지식재산권", "상표 출원", "특허 출원"]
+  },
+  wikiCategories: [
+    { key: "trademark", name: "상표" },
+    { key: "patent", name: "특허" },
+    { key: "design", name: "디자인" },
+    { key: "practice", name: "실무" }
+  ],
+  noteSections: [
+    { key: "reviews", name: "리뷰", blurb: "책·영화·글에 매긴 별점과 짧은 감상" },
+    { key: "making", name: "만들기", blurb: "목공·3D 프린팅 등 만드는 과정" },
+    { key: "branding", name: "브랜딩", blurb: "이 사이트와 이름을 만들어 가는 과정" },
+    { key: "thoughts", name: "생각", blurb: "그 밖의 메모" }
+  ]
+};

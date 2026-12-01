@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{ site.language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% set pageTitle = (title + " · " + site.title) if title and page.url != "/" else (site.title + " · " + site.tagline) %}
+{% set pageDesc = summary or description or site.description %}
+<title>{{ pageTitle }}</title>
+<meta name="description" content="{{ pageDesc }}">
+<meta name="author" content="{{ site.author.name }}">
+{% if not site.indexing %}<meta name="robots" content="noindex, nofollow">{% endif %}
+<link rel="canonical" href="{{ page.url | absUrl }}">
+<link rel="alternate" type="application/atom+xml" title="{{ site.title }}" href="/feed.xml">
+<link rel="stylesheet" href="/assets/style.css">
+<meta property="og:type" content="{{ 'article' if layout != 'layouts/base.njk' and page.url != '/' else 'website' }}">
+<meta property="og:title" content="{{ title or site.title }}">
+<meta property="og:description" content="{{ pageDesc }}">
+<meta property="og:url" content="{{ page.url | absUrl }}">
+<meta property="og:locale" content="{{ site.locale }}">
+<meta property="og:site_name" content="{{ site.title }}">
+<script type="application/ld+json">{{ (jsonld if jsonld else (page.url | defaultJsonld(title))) | dump | safe }}</script>
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="site">
+  <a class="name" href="/">{{ site.title }}</a>
+  <nav aria-label="주요 메뉴">
+    <a href="/wiki/"{% if "/wiki/" in page.url %} aria-current="page"{% endif %}>위키</a>
+    <a href="/notes/"{% if "/notes/" in page.url %} aria-current="page"{% endif %}>노트</a>
+    <a href="/about/"{% if page.url == "/about/" %} aria-current="page"{% endif %}>소개</a>
+  </nav>
+</header>
+<main id="main">
+{{ content | safe }}
+</main>
+<footer class="site">
+  <p>{{ site.author.name }} · {{ site.author.jobTitle }} · <a href="/feed.xml">RSS</a> · <a href="/sitemap.xml">사이트맵</a></p>
+</footer>
+</body>
+</html>
