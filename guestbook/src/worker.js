@@ -26,6 +26,23 @@ function cors(req, env) {
     : { Vary: "Origin" };
 }
 
+// 방명록 칸에서 고른 SNS와 아이디로 프로필 주소를 만듭니다.
+const PROFILE = {
+  instagram: (id) => `https://www.instagram.com/${id}`,
+  threads: (id) => `https://www.threads.net/@${id}`,
+  x: (id) => `https://x.com/${id}`,
+  linkedin: (id) => `https://www.linkedin.com/in/${id}`
+};
+export function profileUrl(platform, handle) {
+  const make = PROFILE[String(platform || "").toLowerCase()];
+  const raw = String(handle || "").trim();
+  if (!raw) return null;
+  if (/^https?:\/\/|\.(com|net)\//i.test(raw)) return checkSocial(raw); // 주소를 통째로 붙여 넣은 경우
+  const id = raw.replace(/^@+/, "").replace(/\/+$/, "");
+  if (!make || !/^[\w.\-%]{1,100}$/u.test(id)) return null;
+  return make(id);
+}
+
 // SNS 프로필 주소만 받습니다. 예: https://www.instagram.com/아이디
 export function checkSocial(raw) {
   let s = String(raw || "").trim();
@@ -62,10 +79,10 @@ async function postEntry(req, env, headers) {
   if (b.website) return json({ ok: true }, 200, headers); // 봇 함정 칸(사람에게는 안 보임)
   const name = String(b.name || "").trim().slice(0, LIMITS.name) || "익명";
   const message = String(b.message || "").trim();
-  const social = checkSocial(String(b.social || "").slice(0, LIMITS.social));
+  const social = b.platform ? profileUrl(b.platform, String(b.handle || "").slice(0, LIMITS.social)) : checkSocial(String(b.social || "").slice(0, LIMITS.social));
   if (message.length < 2) return json({ error: "남길 말을 적어 주세요" }, 400, headers);
   if (message.length > LIMITS.message) return json({ error: `${LIMITS.message}자까지 쓸 수 있습니다` }, 400, headers);
-  if (!social) return json({ error: "Instagram, Threads, X, LinkedIn 중 하나의 프로필 주소를 적어 주세요" }, 400, headers);
+  if (!social) return json({ error: "SNS를 고르고 아이디를 적어 주세요 (영문·숫자·밑줄·점)" }, 400, headers);
   const ip = req.headers.get("CF-Connecting-IP") || "";
   if (!(await humanCheck(b.turnstileToken, ip, env))) return json({ error: "사람 확인에 실패했습니다. 다시 시도해 주세요" }, 400, headers);
   const ipHash = ip ? (await sha256(ip + (env.ADMIN_TOKEN || ""))).slice(0, 16) : null;

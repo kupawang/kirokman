@@ -168,3 +168,11 @@ ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; lin
 .gb-form button:disabled { opacity: .5; }
 .gb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
 .gb-msg { margin: 0; font-size: .88rem; color: var(--soft); min-height: 1.4em; }
+.gb-social { display: grid; gap: .3rem; font-size: .9rem; font-weight: 500; }
+.gb-social small { color: var(--faint); font-weight: 400; margin-left: .3rem; }
+.gb-row { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.gb-row select { font: inherit; border: 0; border-right: 1px solid var(--line); padding: .55rem .6rem; background: transparent; color: var(--fg); }
+.gb-row .gb-at { color: var(--faint); padding-left: .6rem; }
+.gb-row input { flex: 1; min-width: 0; border: 0 !important; padding-left: .2rem !important; }
+.gb-row input:focus { outline: none; }
+.gb-row:focus-within { border-color: var(--muted); }

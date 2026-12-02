@@ -214,11 +214,13 @@ $("#pubgo").onclick = async () => {
   } catch (e) { $("#publog").textContent = "실패: " + e.message; $("#pubgo").disabled = false; }
 };
 // 방명록 관리
+const snsLabel = (url) => { try { const u = new URL(url), h = u.hostname.replace(/^www\./, ""), id = u.pathname.replace(/^\/(in\/)?@?/, "");
+  return ({ "instagram.com": "Instagram", "threads.net": "Threads", "threads.com": "Threads", "x.com": "X", "twitter.com": "X", "linkedin.com": "LinkedIn" }[h] || h) + " @" + id; } catch { return url; } };
 async function gbLoad() {
   const rows = await api("/api/guestbook?status=" + $("#gbstatus").value);
   $("#gblist").innerHTML = rows.length ? rows.map((e) => `<li style="padding:.7rem 0;border-bottom:1px solid var(--line)">
     <div style="white-space:pre-wrap">${esc(e.message)}</div>
-    <div style="font-size:12.5px;color:var(--muted);margin:.3rem 0">${esc(e.name)} · ${e.created_at.slice(0, 16).replace("T", " ")} · <a href="${esc(e.social)}" target="_blank" rel="noopener">${esc(e.social)}</a> · ${{ pending: "대기", approved: "공개 중", hidden: "숨김" }[e.status]}</div>
+    <div style="font-size:12.5px;color:var(--muted);margin:.3rem 0">${esc(e.name)} · ${e.created_at.slice(0, 16).replace("T", " ")} · <a href="${esc(e.social)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--fg)">${esc(snsLabel(e.social))} ↗</a> · ${{ pending: "대기", approved: "공개 중", hidden: "숨김" }[e.status]}</div>
     <button data-id="${e.id}" data-s="approved">공개</button> <button data-id="${e.id}" data-s="hidden">숨기기</button> <button data-id="${e.id}" data-del="1">삭제</button></li>`).join("")
     : '<li style="color:var(--muted)">없습니다.</li>';
   if ($("#gbstatus").value === "pending") $("#gbbtn").textContent = rows.length ? `방명록 (${rows.length})` : "방명록";
