@@ -28,7 +28,10 @@
 <div class="page">
 <header class="site">
   <div class="wrap">
-    <a class="name" href="/" aria-label="{{ site.title }}"><span class="ko">{{ site.titleKo }}</span> <span class="en">{{ site.titleEn }}</span></a>
+    <a class="name" href="/" aria-label="{{ site.title }}">
+      <span class="line ko">{% for w in site.titleKo.split(" ") %}<span>{{ w }}</span>{% endfor %}</span>
+      <span class="line en">{% for w in site.titleEn.split(" ") %}<span>{{ w }}</span>{% endfor %}</span>
+    </a>
     <nav aria-label="주요 메뉴"><ul>
       {% for m in site.menu %}<li><a href="{{ m.url }}"{% if (m.url == page.url) or (m.url != "/" and page.url.startsWith(m.url)) %} aria-current="page"{% endif %}>{{ m.name }}</a></li>
       {% endfor %}</ul></nav>
