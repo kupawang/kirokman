@@ -40,6 +40,8 @@ export default {
     { key: "reviews", name: "리뷰", blurb: "책·영화·글에 매긴 별점과 짧은 감상" },
     { key: "making", name: "만들기", blurb: "목공·3D 프린팅 등 만드는 과정" },
     { key: "branding", name: "브랜딩", blurb: "이 사이트와 이름을 만들어 가는 과정" },
-    { key: "thoughts", name: "생각", blurb: "그 밖의 메모" }
+    { key: "thoughts", name: "생각", blurb: "그 밖의 메모" },
+    { key: "cases", name: "판례 노트", blurb: "새로 나온 판결·심결을 짧게 정리하고 실무에서 왜 중요한지 덧붙입니다" },
+    { key: "questions", name: "받은 질문", blurb: "실무에서 실제로 받은 질문과 답. 개인 정보는 지웠습니다" }
   ]
 };

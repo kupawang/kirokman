@@ -12,6 +12,13 @@ layout: layouts/base.njk
     </p>
   </header>
   <div class="prose">{{ content | safe }}</div>
+  {% set linked = collections.notes | linkedTo(page.fileSlug) %}
+  {% if linked.length %}
+  <section class="linked">
+    <h2>이 항목에 쌓인 기록</h2>
+    {% set items = linked %}{% include "partials/rows.njk" %}
+  </section>
+  {% endif %}
   {% if (sources and sources.length) or (related and related.length) %}
   <footer class="after">
     {% if sources and sources.length %}

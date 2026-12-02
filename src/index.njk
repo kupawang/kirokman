@@ -7,6 +7,10 @@ permalink: /
   {% if m.url == "/wiki/" %}
 <a class="sec-title" href="/wiki/">{{ m.name }}</a>
 <ul class="rows">{% for p in collections.wikiRecent | head(10) %}<li><a href="{{ p.url }}">{{ p.data.title }}</a><time datetime="{{ p | updated | isoDate }}">{{ p | updated | isoDate }}</time></li>{% endfor %}</ul>
+    {% for key in ["cases", "questions"] %}{% set sec = site.noteSections | findBy("key", key) %}{% set items = collections.notes | byKey("section", key) | head(5) %}{% if items.length %}
+<a class="sec-title" href="/notes/{{ key }}/">{{ sec.name }}</a>
+{% include "partials/rows.njk" %}
+    {% endif %}{% endfor %}
   {% elif m.url.startsWith("/notes/") %}
     {% set key = m.url | replace("/notes/", "") | replace("/", "") %}
     {% set items = collections.notes | byKey("section", key) %}

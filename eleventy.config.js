@@ -99,6 +99,8 @@ export default function (eleventyConfig) {
   eleventyConfig.addFilter("head", (arr, n) => (arr || []).slice(0, n));
   // 목록에서 key가 같은 항목 하나 찾기 (Nunjucks의 selectattr는 값 비교를 못 함)
   eleventyConfig.addFilter("findBy", (arr, key, val) => (arr || []).find((x) => (key in x ? x[key] : x.data && x.data[key]) === val));
+  // 위키 항목과 연결된 노트 (노트 머리말의 wiki: [항목 파일이름])
+  eleventyConfig.addFilter("linkedTo", (arr, slug) => (arr || []).filter((x) => (x.data.wiki || []).includes(slug)));
   eleventyConfig.addFilter("byKey", (arr, key, val) => (arr || []).filter((x) => x.data[key] === val));
   eleventyConfig.addFilter("plain", (html) => String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
   eleventyConfig.addFilter("updated", (page) => page.data.updated || page.date);

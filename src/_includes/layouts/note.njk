@@ -9,12 +9,25 @@ layout: layouts/base.njk
     {% if rating %}<p class="rating" aria-label="별점 5점 만점에 {{ rating }}점">{{ rating | stars }} <span>{{ rating }}/5{% if work %} · {{ work }}{% endif %}{% if creator %} · {{ creator }}{% endif %}</span></p>{% endif %}
     <p class="meta"><time datetime="{{ page.date | isoDate }}">{{ page.date | koDate }}</time><span class="dot">·</span><a href="/notes/{{ section }}/">{{ sec.name if sec else section }}</a></p>
   </header>
+  {% if caseNo %}
+  <dl class="case-card">
+    <div><dt>사건</dt><dd>{{ court }} {{ caseNo }}{% if sourceUrl %} · <a href="{{ sourceUrl }}">원문</a>{% endif %}</dd></div>
+    {% if decided %}<div><dt>선고</dt><dd><time datetime="{{ decided | isoDate }}">{{ decided | koDate }}</time></dd></div>{% endif %}
+    {% if result %}<div><dt>결론</dt><dd>{{ result }}</dd></div>{% endif %}
+  </dl>
+  {% elif section == "questions" and question %}
+  <p class="question"><span>Q.</span> {{ question }}</p>
+  {% endif %}
   <div class="prose">{{ content | safe }}</div>
+  {% set wikiLinks = [] %}{% for w in wiki or [] %}{% set wp = collections.wiki | findBy("fileSlug", w) %}{% if wp %}{% set wikiLinks = (wikiLinks.push(wp), wikiLinks) %}{% endif %}{% endfor %}
+  {% if wikiLinks.length %}
+  <p class="see-wiki">관련 위키: {% for wp in wikiLinks %}<a href="{{ wp.url }}">{{ wp.data.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
   {% set others = [] %}{% for p in siblings %}{% if p.url != page.url and others.length < 4 %}{% set others = (others.push(p), others) %}{% endif %}{% endfor %}
   {% if others.length %}
   <footer class="after">
     <h2>{{ sec.name }}의 다른 글</h2>
-    <ul class="rows">{% for p in others %}<li><a href="{{ p.url }}">{{ p.data.title }}</a><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time></li>{% endfor %}</ul>
+    {% set items = others %}{% include "partials/rows.njk" %}
   </footer>
   {% endif %}
 </article>

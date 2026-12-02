@@ -129,3 +129,21 @@ ul.index li > span:not(.tag) { display: block; color: var(--muted); font-size: .
 .thumbs .thumb, .thumbs picture { display: block; }
 .thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
 @media (max-width: 30rem) { .thumbs { grid-template-columns: repeat(3, 1fr); } }
+
+/* 목록 둘째 줄 (판례 결론·질문) — 보심 목록의 요약 줄처럼 회색 한 줄 */
+ul.rows li.has-line { flex-wrap: wrap; row-gap: 0; padding: .4rem 0; }
+ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; line-height: 1.55; margin-top: .05rem; }
+
+/* 판례 노트: 사건 카드 */
+.case-card { margin: 0 0 2rem; padding: .9rem 1.1rem; background: color-mix(in srgb, var(--line) 45%, transparent); border-radius: 4px; font-size: .9rem; }
+.case-card div { display: flex; gap: 1rem; padding: .15rem 0; }
+.case-card dt { flex: none; width: 2.6rem; color: var(--muted); }
+.case-card dd { margin: 0; }
+.case-card dd a { color: var(--muted); }
+/* 받은 질문: 질문 한 줄 */
+.question { margin: 0 0 1.8rem; font-size: 1.05rem; font-weight: 600; line-height: 1.6; }
+.question span { color: var(--faint); margin-right: .2rem; }
+/* 본문 속 '내 생각' 같은 마무리 문단은 > 인용으로 쓰면 왼쪽 줄로 구분됩니다 */
+.see-wiki { margin-top: 2rem; font-size: .88rem; color: var(--muted); }
+.linked { margin-top: 3rem; }
+.linked h2 { font-size: .9rem; font-weight: 800; margin: 0 0 .4rem; }
