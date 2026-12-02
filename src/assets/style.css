@@ -119,3 +119,9 @@ ul.index li > span:not(.tag) { display: block; color: var(--muted); font-size: .
   h1 { font-size: 1.4rem; }
   ul.rows li { gap: .6rem; }
 }
+
+/* 첫 화면 사진 줄 (만들기) */
+.thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; }
+.thumbs .thumb, .thumbs picture { display: block; }
+.thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+@media (max-width: 30rem) { .thumbs { grid-template-columns: repeat(3, 1fr); } }

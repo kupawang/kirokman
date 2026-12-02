@@ -1,4 +1,6 @@
-import { eleventyImageTransformPlugin } from "@11ty/eleventy-img";
+import Image, { eleventyImageTransformPlugin } from "@11ty/eleventy-img";
+import fs from "node:fs";
+import path from "node:path";
 import { feedPlugin } from "@11ty/eleventy-plugin-rss";
 import site from "./src/_data/site.js";
 import { defaultGraph } from "./src/_lib/schema.js";
@@ -59,6 +61,26 @@ export default function (eleventyConfig) {
         t.splice(i + 2, 0, cap);
       }
     });
+  });
+
+  // 첫 화면 사진 줄: 글의 첫 사진(또는 머리말 cover)을 정사각 썸네일로 만듭니다.
+  eleventyConfig.addAsyncShortcode("thumb", async (p) => {
+    let src = p.data.cover;
+    if (!src) {
+      const raw = fs.readFileSync(p.inputPath, "utf8");
+      const m = raw.match(/!\[[^\]]*\]\(([^)\s]+)/);
+      if (!m) return "";
+      src = m[1];
+    }
+    const file = path.resolve(path.dirname(p.inputPath), src);
+    if (!fs.existsSync(file)) return "";
+    const meta = await Image(file, {
+      widths: [320], formats: ["webp", "jpeg"],
+      outputDir: "_site/img/thumbs/", urlPath: "/img/thumbs/",
+      transformOnRequest: false
+    });
+    const html = Image.generateHTML(meta, { alt: p.data.title, loading: "lazy", decoding: "async", sizes: "8rem", "eleventy:ignore": "" });
+    return `<a class="thumb" href="${p.url}" title="${p.data.title}">${html}</a>`;
   });
 
   // 날짜
