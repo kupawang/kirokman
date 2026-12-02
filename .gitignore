@@ -4,3 +4,5 @@ _site/
 .env
 .wrangler/
 study/
+editor/editor.log*
+editor/app.ico

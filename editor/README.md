@@ -16,3 +16,13 @@ npm run editor
 - **발행**: 바뀐 글을 GitHub에 올립니다(main 브랜치에서만). 1~2분 뒤 justicestone.kr에 반영됩니다.
 
 다음 단계: 편집기 안에서 Claude CLI로 글감 찾기·초안 쓰기.
+
+## 바탕화면 아이콘 (Windows)
+
+한 번만 실행하면 바탕화면에 "정의 석 편집기" 아이콘이 생깁니다.
+
+```
+powershell -ExecutionPolicy Bypass -File editor\install-desktop.ps1
+```
+
+아이콘을 두 번 누르면 편집기 서버가 뒤에서 켜지고, 주소창 없는 별도 창(Edge 앱 창)으로 편집기가 열립니다. 창을 닫으면 서버도 같이 꺼집니다. 서버 기록은 `editor/editor.log`에 남습니다.
