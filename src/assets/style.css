@@ -24,8 +24,12 @@ a:hover { text-decoration-color: currentColor; }
 
 /* 머리: 굵은 이름 + 세로 메뉴, 아래로 화면 끝까지 가는 선 */
 header.site { padding: 2rem 0 1.4rem; border-bottom: 1px solid var(--line); margin-bottom: 2.2rem; }
-header.site .name { display: block; font-weight: 800; text-decoration: none; margin-bottom: .15rem; line-height: 1.35; }
-header.site .name .en { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .14em; color: var(--muted); margin-top: .1rem; }
+header.site .name { display: block; font-weight: 800; text-decoration: none; margin-bottom: .5rem; line-height: 1.35; }
+/* 이름: 두 줄, 각 줄의 첫 낱말은 왼쪽, 끝 낱말은 오른쪽 끝에 붙입니다 */
+header.site .name { display: inline-flex; flex-direction: column; }
+header.site .name .line { display: flex; justify-content: space-between; gap: .9em; }
+header.site .name .en { font-size: .72rem; font-weight: 700; letter-spacing: .14em; color: var(--muted); margin-top: .1rem; }
+header.site .name .en span:last-child { margin-right: -.14em; }
 header.site ul { list-style: none; margin: 0; padding: 0; }
 header.site li { line-height: 1.6; }
 header.site nav a { text-decoration: none; color: var(--soft); }
@@ -110,7 +114,7 @@ ul.index li > span:not(.tag) { display: block; color: var(--muted); font-size: .
   .page .wrap { max-width: none; margin: 0; padding: 0; }
   header.site { grid-column: 1; grid-row: 1 / span 2; border: 0; padding: 0; margin: 0; }
   header.site .wrap { position: sticky; top: 3rem; }
-  header.site .name { margin-bottom: .35rem; }
+  header.site .name { margin-bottom: .6rem; }
   main { grid-column: 2; min-width: 0; }
   footer.site { grid-column: 2; }
 }
