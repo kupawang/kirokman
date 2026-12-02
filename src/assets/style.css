@@ -24,7 +24,8 @@ a:hover { text-decoration-color: currentColor; }
 
 /* 머리: 굵은 이름 + 세로 메뉴, 아래로 화면 끝까지 가는 선 */
 header.site { padding: 2rem 0 1.4rem; border-bottom: 1px solid var(--line); margin-bottom: 2.2rem; }
-header.site .name { display: block; font-weight: 800; text-decoration: none; margin-bottom: .15rem; }
+header.site .name { display: block; font-weight: 800; text-decoration: none; margin-bottom: .15rem; line-height: 1.35; }
+header.site .name .en { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .14em; color: var(--muted); margin-top: .1rem; }
 header.site ul { list-style: none; margin: 0; padding: 0; }
 header.site li { line-height: 1.6; }
 header.site nav a { text-decoration: none; color: var(--soft); }
