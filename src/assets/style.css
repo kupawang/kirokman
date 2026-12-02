@@ -102,6 +102,18 @@ ul.index { list-style: none; padding: 0; margin: 0; }
 ul.index li { padding: .45rem 0; border-bottom: 1px solid var(--line); }
 ul.index li > span:not(.tag) { display: block; color: var(--muted); font-size: .85rem; }
 
+/* 넓은 화면: 왼쪽 열에 이름·메뉴, 오른쪽 열에 본문 (macwright.com처럼) */
+@media (min-width: 56rem) {
+  .page { display: grid; grid-template-columns: 9rem var(--w); column-gap: 1rem;
+    justify-content: center; padding: 3rem 1rem 0; }
+  .page .wrap { max-width: none; margin: 0; padding: 0; }
+  header.site { grid-column: 1; grid-row: 1 / span 2; border: 0; padding: 0; margin: 0; }
+  header.site .wrap { position: sticky; top: 3rem; }
+  header.site .name { margin-bottom: .35rem; }
+  main { grid-column: 2; min-width: 0; }
+  footer.site { grid-column: 2; }
+}
+
 @media (max-width: 30rem) {
   h1 { font-size: 1.4rem; }
   ul.rows li { gap: .6rem; }
