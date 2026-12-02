@@ -30,9 +30,12 @@ export default {
     { name: "IP 위키", url: "/wiki/" },
     { name: "소개", url: "/about/" }
   ],
-  // 댓글(Cusdis). cusdis.com에 가입해 사이트를 추가하고 받은 App ID를 넣으면 글 아래에 댓글 창이 생깁니다.
-  // 비워 두면 댓글 창이 나오지 않습니다. 댓글은 승인한 것만 보입니다.
-  comments: { provider: "cusdis", host: "https://cusdis.com", appId: process.env.CUSDIS_APP_ID || "" },
+  // 방명록(소개 페이지). guestbook/ 폴더의 Cloudflare Worker 주소와 Turnstile 사이트 키를 넣으면 열립니다.
+  // SNS 링크는 주인장만 보고, 공개 방명록에는 이름·내용·날짜만 나옵니다.
+  guestbook: {
+    api: process.env.GUESTBOOK_API || "",
+    turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || ""
+  },
   wikiCategories: [
     { key: "trademark", name: "상표" },
     { key: "patent", name: "특허" },

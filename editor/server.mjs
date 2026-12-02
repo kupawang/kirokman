@@ -15,6 +15,20 @@ const SRC = path.join(ROOT, "src");
 const PORT = Number(process.env.EDITOR_PORT || 4321);
 const PREVIEW_PORT = Number(process.env.PREVIEW_PORT || 8080);
 
+// ── 내 컴퓨터에만 두는 설정(.env, 저장소에 올라가지 않음)
+//   GUESTBOOK_API=https://justicestone-guestbook.<계정>.workers.dev
+//   GUESTBOOK_ADMIN_TOKEN=방명록 서버에 넣은 ADMIN_TOKEN
+const envFile = path.join(ROOT, ".env");
+if (fs.existsSync(envFile)) for (const line of fs.readFileSync(envFile, "utf8").split(/\r?\n/)) {
+  const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+}
+const GB = { api: (process.env.GUESTBOOK_API || "").replace(/\/$/, ""), token: process.env.GUESTBOOK_ADMIN_TOKEN || "" };
+const gb = async (pathname, opt = {}) => {
+  if (!GB.api || !GB.token) throw new Error(".env에 GUESTBOOK_API와 GUESTBOOK_ADMIN_TOKEN을 넣어 주세요");
+  const r = await fetch(GB.api + pathname, { ...opt, headers: { Authorization: `Bearer ${GB.token}`, "Content-Type": "application/json" } });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+};
+
 // ── 미리보기 서버(Eleventy)를 같이 켭니다. 초안(draft)도 보입니다.
 const isWin = process.platform === "win32";
 const preview = spawn(isWin ? "npx.cmd" : "npx", ["@11ty/eleventy", "--serve", "--port", String(PREVIEW_PORT), "--quiet"], {
@@ -83,7 +97,7 @@ const server = http.createServer(async (req, res) => {
     const p = u.pathname;
     if (req.method === "GET" && p === "/") return send(res, 200, fs.readFileSync(path.join(ROOT, "editor/index.html")), "text/html; charset=utf-8");
     if (req.method === "GET" && p === "/api/config") return send(res, 200, {
-      previewPort: PREVIEW_PORT, title: site.title,
+      previewPort: PREVIEW_PORT, title: site.title, guestbook: Boolean(GB.api && GB.token),
       kinds: [{ key: "wiki", name: "IP 위키" }, ...site.noteSections.map((s) => ({ key: s.key, name: s.name }))],
       wikiCategories: site.wikiCategories
     });
@@ -132,6 +146,11 @@ const server = http.createServer(async (req, res) => {
       }
       return send(res, 200, { ok: true, steps });
     }
+    // 방명록 관리: 대기 글 보기(SNS 링크 포함), 승인·숨기기·삭제
+    if (p === "/api/guestbook" && req.method === "GET") return send(res, 200, await gb(`/admin/entries?status=${encodeURIComponent(u.searchParams.get("status") || "pending")}`));
+    const gm = p.match(/^\/api\/guestbook\/(\d+)$/);
+    if (gm && req.method === "POST") return send(res, 200, await gb(`/admin/entries/${gm[1]}`, { method: "POST", body: (await readBody(req)).toString("utf8") }));
+    if (gm && req.method === "DELETE") return send(res, 200, await gb(`/admin/entries/${gm[1]}`, { method: "DELETE" }));
     send(res, 404, { error: "없는 주소" });
   } catch (e) {
     send(res, 400, { error: e.message });

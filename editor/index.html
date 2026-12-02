@@ -51,6 +51,7 @@
 <header>
   <b id="site">편집기</b>
   <span id="status">불러오는 중…</span>
+  <button id="gbbtn" hidden>방명록</button>
   <button id="publish" class="primary" title="저장된 글을 GitHub에 올립니다. 1~2분 뒤 사이트에 반영됩니다.">발행</button>
 </header>
 
@@ -91,6 +92,14 @@
   <label>기록 메모</label><input id="pubmsg" style="width:100%;padding:.35rem .5rem;border:1px solid var(--line);border-radius:4px">
   <pre class="log" id="publog" hidden></pre>
   <div class="row" style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem"><button id="pubclose">닫기</button><button class="primary" id="pubgo">올리기</button></div>
+</dialog>
+
+<dialog id="gb" style="width:min(44rem,92vw)">
+  <div style="display:flex;gap:.4rem;align-items:center;margin-bottom:.6rem"><b style="margin-right:auto;white-space:nowrap">방명록</b>
+    <select id="gbstatus" style="width:auto"><option value="pending">대기</option><option value="approved">공개 중</option><option value="hidden">숨김</option><option value="all">전체</option></select>
+    <button id="gbclose" style="white-space:nowrap">닫기</button></div>
+  <p style="color:var(--muted);font-size:12.5px;margin:0 0 .6rem">SNS 링크는 여기서만 보입니다. 열어 보고 괜찮은 사람이면 공개하세요.</p>
+  <ul id="gblist" style="list-style:none;padding:0;margin:0;max-height:60vh;overflow:auto"></ul>
 </dialog>
 
 <script>
@@ -204,7 +213,26 @@ $("#pubgo").onclick = async () => {
     status();
   } catch (e) { $("#publog").textContent = "실패: " + e.message; $("#pubgo").disabled = false; }
 };
-load().catch((e) => say("오류: " + e.message));
+// 방명록 관리
+async function gbLoad() {
+  const rows = await api("/api/guestbook?status=" + $("#gbstatus").value);
+  $("#gblist").innerHTML = rows.length ? rows.map((e) => `<li style="padding:.7rem 0;border-bottom:1px solid var(--line)">
+    <div style="white-space:pre-wrap">${esc(e.message)}</div>
+    <div style="font-size:12.5px;color:var(--muted);margin:.3rem 0">${esc(e.name)} · ${e.created_at.slice(0, 16).replace("T", " ")} · <a href="${esc(e.social)}" target="_blank" rel="noopener">${esc(e.social)}</a> · ${{ pending: "대기", approved: "공개 중", hidden: "숨김" }[e.status]}</div>
+    <button data-id="${e.id}" data-s="approved">공개</button> <button data-id="${e.id}" data-s="hidden">숨기기</button> <button data-id="${e.id}" data-del="1">삭제</button></li>`).join("")
+    : '<li style="color:var(--muted)">없습니다.</li>';
+  if ($("#gbstatus").value === "pending") $("#gbbtn").textContent = rows.length ? `방명록 (${rows.length})` : "방명록";
+}
+$("#gbbtn").onclick = async () => { $("#gb").showModal(); try { await gbLoad(); } catch (e) { $("#gblist").innerHTML = `<li>${esc(e.message)}</li>`; } };
+$("#gbclose").onclick = () => $("#gb").close();
+$("#gbstatus").onchange = gbLoad;
+$("#gblist").onclick = async (e) => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  if (b.dataset.del && !confirm("이 글을 완전히 지울까요? 되돌릴 수 없습니다.")) return;
+  await api("/api/guestbook/" + b.dataset.id, b.dataset.del ? { method: "DELETE" } : { method: "POST", body: JSON.stringify({ status: b.dataset.s }) });
+  gbLoad();
+};
+load().then(() => { if (cfg.guestbook) { $("#gbbtn").hidden = false; $("#gbstatus").value = "pending"; gbLoad().catch(() => {}); } }).catch((e) => say("오류: " + e.message));
 </script>
 </body>
 </html>

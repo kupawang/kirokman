@@ -1,0 +1,46 @@
+<section class="guestbook" id="guestbook" aria-labelledby="gb-title">
+  <h2 id="gb-title">방명록</h2>
+  {% if site.guestbook.api %}
+  <p class="gb-note">들러 주셔서 고맙습니다. 남긴 글은 확인한 뒤 올라갑니다. 공개되는 건 이름(비워 두면 익명)과 내용뿐입니다.</p>
+  <ul class="gb-list" id="gb-list" aria-live="polite"><li class="gb-empty">불러오는 중…</li></ul>
+
+  <form class="gb-form" id="gb-form" novalidate>
+    <label><span class="lab">이름 <small>선택 · 공개</small></span><input name="name" maxlength="30" autocomplete="nickname" placeholder="익명"></label>
+    <label><span class="lab">남길 말 <small>500자까지</small></span><textarea name="message" maxlength="500" rows="4" required></textarea></label>
+    <label><span class="lab">SNS 프로필 주소 <small>필수 · 주인장만 봅니다</small></span>
+      <input name="social" required inputmode="url" placeholder="instagram.com/아이디, threads.net/@아이디, x.com/아이디, linkedin.com/in/아이디"></label>
+    <p class="gb-why">실제 사람만 남길 수 있도록 Instagram, Threads, X, LinkedIn 중 하나의 프로필을 받습니다. 공개되지 않습니다.</p>
+    <input name="website" tabindex="-1" autocomplete="off" class="gb-hp" aria-hidden="true">
+    {% if site.guestbook.turnstileSiteKey %}<div class="cf-turnstile" data-sitekey="{{ site.guestbook.turnstileSiteKey }}" data-language="ko" data-theme="auto"></div>{% endif %}
+    <button type="submit">남기기</button>
+    <p class="gb-msg" id="gb-msg" role="status"></p>
+  </form>
+  {% if site.guestbook.turnstileSiteKey %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+  <script>
+  (() => {
+    const API = {{ site.guestbook.api | dump | safe }};
+    const list = document.getElementById("gb-list"), form = document.getElementById("gb-form"), msg = document.getElementById("gb-msg");
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    fetch(API + "/entries").then((r) => r.json()).then((rows) => {
+      list.innerHTML = rows.length ? rows.map((e) => `<li><p>${esc(e.message).replace(/\n/g, "<br>")}</p><span>${esc(e.name)} · <time datetime="${e.created_at}">${e.created_at.slice(0, 10)}</time></span></li>`).join("")
+        : '<li class="gb-empty">아직 남긴 글이 없습니다. 첫 글을 남겨 주세요.</li>';
+    }).catch(() => { list.innerHTML = '<li class="gb-empty">방명록을 불러오지 못했습니다.</li>'; });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(form));
+      d.turnstileToken = d["cf-turnstile-response"] || ""; delete d["cf-turnstile-response"];
+      const btn = form.querySelector("button"); btn.disabled = true; msg.textContent = "보내는 중…";
+      try {
+        const r = await fetch(API + "/entries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || "보내지 못했습니다");
+        form.reset(); msg.textContent = j.message;
+      } catch (err) { msg.textContent = err.message; }
+      finally { btn.disabled = false; if (window.turnstile) try { turnstile.reset(); } catch {} }
+    });
+  })();
+  </script>
+  {% else %}
+  <p class="gb-note">방명록은 곧 엽니다.</p>
+  {% endif %}
+</section>

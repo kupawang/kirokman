@@ -148,7 +148,23 @@ ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; lin
 .linked { margin-top: 3rem; }
 .linked h2 { font-size: .9rem; font-weight: 800; margin: 0 0 .4rem; }
 
-/* 댓글 */
-.comments { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
-.comments h2 { font-size: .9rem; font-weight: 800; margin: 0 0 .3rem; }
-.comments-note { color: var(--muted); font-size: .82rem; margin: 0 0 .8rem; }
+
+/* 방명록 (소개 페이지) */
+.guestbook { margin-top: 3.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.guestbook h2 { margin-top: 0; }
+.gb-note, .gb-why { color: var(--muted); font-size: .85rem; }
+.gb-list { list-style: none; padding: 0; margin: 1.2rem 0 2rem; }
+.gb-list li { padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.gb-list li p { margin: 0 0 .25rem; line-height: 1.7; }
+.gb-list li span { color: var(--muted); font-size: .8rem; }
+.gb-list .gb-empty { color: var(--muted); border: 0; }
+.gb-form { display: grid; gap: .8rem; }
+.gb-form label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 500; }
+.gb-form label small { color: var(--faint); font-weight: 400; margin-left: .3rem; }
+.gb-form input, .gb-form textarea { font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--fg); }
+.gb-form textarea { resize: vertical; line-height: 1.6; }
+.gb-form .gb-why { margin: -.3rem 0 0; }
+.gb-form button { justify-self: start; font: inherit; font-weight: 700; padding: .5rem 1.2rem; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); border-radius: 4px; cursor: pointer; }
+.gb-form button:disabled { opacity: .5; }
+.gb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.gb-msg { margin: 0; font-size: .88rem; color: var(--soft); min-height: 1.4em; }
