@@ -30,11 +30,8 @@
   <div class="wrap">
     <a class="name" href="/">{{ site.title }}</a>
     <nav aria-label="주요 메뉴"><ul>
-      <li><a href="/wiki/"{% if "/wiki/" in page.url %} aria-current="page"{% endif %}>위키</a></li>
-      {% for s in site.noteSections %}<li><a href="/notes/{{ s.key }}/"{% if ("/notes/" + s.key + "/") in page.url %} aria-current="page"{% endif %}>{{ s.name }}</a></li>
-      {% endfor %}<li><a href="/now/"{% if page.url == "/now/" %} aria-current="page"{% endif %}>지금</a></li>
-      <li><a href="/about/"{% if page.url == "/about/" %} aria-current="page"{% endif %}>소개…</a></li>
-    </ul></nav>
+      {% for m in site.menu %}<li><a href="{{ m.url }}"{% if (m.url == page.url) or (m.url != "/" and page.url.startsWith(m.url)) %} aria-current="page"{% endif %}>{{ m.name }}</a></li>
+      {% endfor %}</ul></nav>
   </div>
 </header>
 <main id="main" class="wrap">
@@ -42,7 +39,7 @@
 </main>
 <footer class="site">
   <div class="wrap">
-    <p>© {{ site.author.name }} {{ site.author.jobTitle }} · <a href="/notes/">모든 노트</a> · <a href="/search/">검색</a> · <a href="/feed.xml">RSS</a></p>
+    <p>© {{ site.author.name }} {{ site.author.jobTitle }} · <a href="/notes/branding/">브랜딩</a> · <a href="/now/">지금</a> · <a href="/notes/">모든 노트</a> · <a href="/search/">검색</a> · <a href="/feed.xml">RSS</a></p>
     <p>이 사이트의 글은 공부 기록이자 일반 정보이며 법률 자문이 아닙니다.</p>
   </div>
 </footer>

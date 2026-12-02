@@ -4,7 +4,7 @@ permalink: /
 ---
 <p class="intro">변리사 <a href="/about/">{{ site.author.name }}</a>의 공부 기록입니다. 특허·상표·디자인 실무에서 생긴 질문을 하나씩 찾아 위키로 정리하고, 읽고 보고 만든 것은 따로 적어 둡니다.</p>
 
-<a class="sec-title" href="/wiki/">위키</a>
+<a class="sec-title" href="/wiki/">IP 위키</a>
 <ul class="rows">{% for p in collections.wikiRecent | head(10) %}<li><a href="{{ p.url }}">{{ p.data.title }}</a><time datetime="{{ p | updated | isoDate }}">{{ p | updated | isoDate }}</time></li>{% endfor %}</ul>
 
 {% for sec in site.noteSections %}{% set items = collections.notes | byKey("section", sec.key) %}{% if items.length %}

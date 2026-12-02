@@ -20,6 +20,14 @@ export default {
     worksFor: { name: "", url: "" },
     knowsAbout: ["특허", "상표", "디자인", "지식재산권", "상표 출원", "특허 출원"]
   },
+  // 왼쪽 메뉴 (순서대로). 브랜딩·지금은 아래쪽 꼬리말에 있습니다.
+  menu: [
+    { name: "생각", url: "/notes/thoughts/" },
+    { name: "리뷰", url: "/notes/reviews/" },
+    { name: "만들기", url: "/notes/making/" },
+    { name: "IP 위키", url: "/wiki/" },
+    { name: "소개", url: "/about/" }
+  ],
   wikiCategories: [
     { key: "trademark", name: "상표" },
     { key: "patent", name: "특허" },

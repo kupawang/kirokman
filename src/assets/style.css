@@ -104,7 +104,7 @@ ul.index li > span:not(.tag) { display: block; color: var(--muted); font-size: .
 
 /* 넓은 화면: 왼쪽 열에 이름·메뉴, 오른쪽 열에 본문 (macwright.com처럼) */
 @media (min-width: 56rem) {
-  .page { display: grid; grid-template-columns: 9rem var(--w); column-gap: 1rem;
+  .page { display: grid; grid-template-columns: 10rem var(--w); column-gap: 1rem;
     justify-content: center; padding: 3rem 1rem 0; }
   .page .wrap { max-width: none; margin: 0; padding: 0; }
   header.site { grid-column: 1; grid-row: 1 / span 2; border: 0; padding: 0; margin: 0; }
