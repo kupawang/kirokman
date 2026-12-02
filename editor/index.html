@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>편집기 · 정의 석</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+  :root { --bg:#fffefc; --fg:#111; --muted:#777; --line:#e6e4df; --soft:#f4f2ee; --accent:#111;
+    --font:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--fg); font:400 14px/1.5 var(--font); display:grid;
+    grid-template-columns: 16rem minmax(22rem,1fr) minmax(22rem,1fr); grid-template-rows: auto 1fr; }
+  header { grid-column:1/-1; display:flex; align-items:center; gap:.8rem; padding:.55rem 1rem; border-bottom:1px solid var(--line); }
+  header b { font-weight:800; margin-right:auto; }
+  button, select, input { font:inherit; }
+  button { border:1px solid var(--line); background:#fff; padding:.3rem .75rem; border-radius:4px; cursor:pointer; }
+  button:hover { border-color:#bbb; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  #status { color:var(--muted); font-size:12.5px; }
+  aside { border-right:1px solid var(--line); overflow:auto; display:flex; flex-direction:column; }
+  aside .tools { padding:.6rem; display:flex; gap:.4rem; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); }
+  aside input { flex:1; min-width:0; border:1px solid var(--line); border-radius:4px; padding:.3rem .5rem; background:#fff; }
+  aside ul { list-style:none; margin:0; padding:.3rem 0; }
+  aside h3 { font-size:11.5px; color:var(--muted); font-weight:700; margin:.8rem .8rem .2rem; }
+  aside li a { display:block; padding:.28rem .8rem; color:inherit; text-decoration:none; }
+  aside li a:hover { background:var(--soft); }
+  aside li a.on { background:var(--soft); font-weight:700; }
+  aside li small { color:var(--muted); display:block; font-size:11.5px; }
+  .tag { font-size:10.5px; border:1px solid var(--line); border-radius:3px; padding:0 .25rem; color:var(--muted); margin-left:.25rem; font-weight:400; }
+  main { display:flex; flex-direction:column; min-width:0; border-right:1px solid var(--line); }
+  .bar { display:flex; gap:.4rem; align-items:center; padding:.45rem .7rem; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .bar .path { color:var(--muted); font-size:12px; margin-right:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  label.draft { display:flex; gap:.3rem; align-items:center; font-size:13px; }
+  textarea { flex:1; width:100%; border:0; outline:0; resize:none; padding:1.1rem 1.2rem; background:transparent; color:inherit;
+    font:500 15px/1.8 var(--font); tab-size:2; }
+  textarea.drop { background:var(--soft); }
+  section.preview { display:flex; flex-direction:column; min-width:0; }
+  iframe { flex:1; width:100%; border:0; background:#fff; }
+  .empty { margin:auto; color:var(--muted); text-align:center; }
+  dialog { border:1px solid var(--line); border-radius:6px; padding:1.2rem; min-width:22rem; }
+  dialog label { display:block; margin:.6rem 0 .2rem; font-size:12.5px; color:var(--muted); }
+  dialog input, dialog select { width:100%; padding:.35rem .5rem; border:1px solid var(--line); border-radius:4px; }
+  dialog .row { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
+  pre.log { white-space:pre-wrap; font-size:12px; background:var(--soft); padding:.6rem; border-radius:4px; max-height:16rem; overflow:auto; }
+</style>
+</head>
+<body>
+<header>
+  <b id="site">편집기</b>
+  <span id="status">불러오는 중…</span>
+  <button id="publish" class="primary" title="저장된 글을 GitHub에 올립니다. 1~2분 뒤 사이트에 반영됩니다.">발행</button>
+</header>
+
+<aside>
+  <div class="tools"><input id="filter" placeholder="글 찾기"><button id="new">새 글</button></div>
+  <div id="list"></div>
+</aside>
+
+<main>
+  <div class="bar">
+    <span class="path" id="path">왼쪽에서 글을 고르거나 새 글을 만드세요</span>
+    <label class="draft"><input type="checkbox" id="draft"> 초안</label>
+    <button id="photo" disabled>사진 넣기</button>
+    <button id="save" disabled>저장 <small>Ctrl+S</small></button>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+  </div>
+  <textarea id="text" disabled spellcheck="false" placeholder="여기에 마크다운으로 씁니다. 사진은 끌어다 놓으면 들어갑니다."></textarea>
+</main>
+
+<section class="preview">
+  <div class="bar"><span class="path" id="purl">미리보기</span><button id="open">새 창</button></div>
+  <iframe id="frame" title="미리보기"></iframe>
+</section>
+
+<dialog id="dlg">
+  <form method="dialog" id="newform">
+    <b>새 글</b>
+    <label>칸</label><select id="nkind"></select>
+    <label>제목</label><input id="ntitle" required placeholder="예: 출원 중인 상표를 먼저 써도 되나요?">
+    <label>주소에 쓸 영문 이름 (선택)</label><input id="nslug" placeholder="예: use-before-registration">
+    <div class="row"><button value="cancel" formnovalidate>취소</button><button class="primary" value="ok">만들기</button></div>
+  </form>
+</dialog>
+
+<dialog id="pub">
+  <b>발행</b>
+  <p id="pubinfo"></p>
+  <label>기록 메모</label><input id="pubmsg" style="width:100%;padding:.35rem .5rem;border:1px solid var(--line);border-radius:4px">
+  <pre class="log" id="publog" hidden></pre>
+  <div class="row" style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem"><button id="pubclose">닫기</button><button class="primary" id="pubgo">올리기</button></div>
+</dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const api = async (url, opt = {}) => { const r = await fetch(url, opt); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j; };
+let cfg, posts = [], cur = null, dirty = false, timer = null;
+const kindName = (k) => (cfg.kinds.find((x) => x.key === k) || { name: k }).name;
+const say = (t) => { $("#status").textContent = t; };
+
+async function load() {
+  cfg = await api("/api/config");
+  $("#site").textContent = cfg.title + " 편집기";
+  $("#nkind").innerHTML = cfg.kinds.map((k) => `<option value="${k.key}">${k.name}</option>`).join("");
+  await refresh();
+  const last = localStorage.getItem("last"); if (last && posts.some((p) => p.path === last)) open(last);
+  status();
+}
+async function refresh() {
+  posts = await api("/api/posts");
+  const q = $("#filter").value.trim().toLowerCase();
+  const groups = {};
+  for (const p of posts) if (!q || p.title.toLowerCase().includes(q)) (groups[p.kind] ||= []).push(p);
+  $("#list").innerHTML = cfg.kinds.filter((k) => groups[k.key]).map((k) => `<h3>${k.name}</h3><ul>` +
+    groups[k.key].map((p) => `<li><a href="#" data-p="${p.path}" class="${cur && cur.path === p.path ? "on" : ""}">${esc(p.title)}${p.draft ? '<span class="tag">초안</span>' : ""}<small>${p.date}</small></a></li>`).join("") + "</ul>").join("");
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function open(p) {
+  if (dirty && !confirm("저장하지 않은 내용이 있습니다. 버리고 열까요?")) return;
+  const { text } = await api("/api/file?path=" + encodeURIComponent(p));
+  cur = posts.find((x) => x.path === p); localStorage.setItem("last", p);
+  $("#text").value = text; $("#text").disabled = false; $("#save").disabled = $("#photo").disabled = false;
+  $("#path").textContent = p; syncDraft(); dirty = false; show(cur.url); refresh();
+}
+function show(url) {
+  const full = `http://localhost:${cfg.previewPort}${url}`;
+  $("#purl").textContent = full; $("#frame").src = full;
+}
+async function save() {
+  if (!cur) return;
+  clearTimeout(timer);
+  const r = await api("/api/file?path=" + encodeURIComponent(cur.path), { method: "PUT", body: $("#text").value });
+  dirty = false; say("저장했습니다 " + new Date().toLocaleTimeString("ko-KR"));
+  if (r.url !== cur.url) { cur.url = r.url; show(r.url); } else setTimeout(() => { try { $("#frame").contentWindow.location.reload(); } catch {} }, 900);
+  refresh(); status();
+}
+// 머리말의 draft: true 를 체크박스와 맞춥니다.
+function syncDraft() { $("#draft").checked = /^draft:\s*true\s*$/m.test(fm()); }
+const fm = () => ($("#text").value.match(/^---\r?\n[\s\S]*?\r?\n---/) || [""])[0];
+$("#draft").onchange = () => {
+  const t = $("#text").value, head = fm(); if (!head) return;
+  let h = head.replace(/^draft:.*\r?\n/m, "");
+  if ($("#draft").checked) h = h.replace(/\r?\n---$/, "\ndraft: true\n---");
+  $("#text").value = h + t.slice(head.length); changed();
+};
+function changed() { dirty = true; say("고치는 중…"); clearTimeout(timer); timer = setTimeout(save, 2000); syncDraft(); }
+$("#text").addEventListener("input", changed);
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } });
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+$("#list").onclick = (e) => { const a = e.target.closest("a[data-p]"); if (a) { e.preventDefault(); open(a.dataset.p); } };
+$("#filter").oninput = refresh;
+$("#save").onclick = save;
+$("#open").onclick = () => window.open($("#purl").textContent, "_blank");
+
+// 사진: 버튼으로 고르거나 편집 창에 끌어다 놓기
+async function upload(files) {
+  for (const f of files) {
+    say(`사진 올리는 중… ${f.name}`);
+    try {
+      const { markdown } = await api(`/api/upload?path=${encodeURIComponent(cur.path)}&name=${encodeURIComponent(f.name)}`, { method: "POST", body: f });
+      const ta = $("#text"), i = ta.selectionStart;
+      ta.value = ta.value.slice(0, i) + `\n\n${markdown}\n\n` + ta.value.slice(i); changed();
+    } catch (e) { alert(e.message); }
+  }
+}
+$("#photo").onclick = () => $("#file").click();
+$("#file").onchange = () => { upload([...$("#file").files]); $("#file").value = ""; };
+const ta = $("#text");
+ta.addEventListener("dragover", (e) => { if (cur) { e.preventDefault(); ta.classList.add("drop"); } });
+ta.addEventListener("dragleave", () => ta.classList.remove("drop"));
+ta.addEventListener("drop", (e) => { ta.classList.remove("drop"); const fs = [...e.dataTransfer.files].filter((f) => f.type.startsWith("image/")); if (fs.length) { e.preventDefault(); upload(fs); } });
+
+// 새 글
+$("#new").onclick = () => { $("#ntitle").value = ""; $("#nslug").value = ""; $("#dlg").showModal(); };
+$("#dlg").addEventListener("close", async () => {
+  if ($("#dlg").returnValue !== "ok") return;
+  try {
+    const r = await api("/api/new", { method: "POST", body: JSON.stringify({ kind: $("#nkind").value, title: $("#ntitle").value, slug: $("#nslug").value }) });
+    await refresh(); dirty = false; open(r.path);
+  } catch (e) { alert(e.message); }
+});
+
+// 발행
+async function status() {
+  try { const s = await api("/api/status"); $("#publish").textContent = s.changes.length ? `발행 (${s.changes.length})` : "발행"; $("#publish").dataset.branch = s.branch; return s; } catch { return null; }
+}
+$("#publish").onclick = async () => {
+  if (dirty) await save();
+  const s = await status();
+  $("#publog").hidden = true; $("#pubgo").disabled = false;
+  $("#pubinfo").textContent = s && s.changes.length ? `바뀐 파일 ${s.changes.length}개를 올립니다. 초안 표시가 있는 글은 사이트에 나오지 않습니다.` : "올릴 변경이 없습니다.";
+  $("#pubmsg").value = cur ? `${cur.title} 고침` : "글 업데이트";
+  $("#pub").showModal();
+};
+$("#pubclose").onclick = () => $("#pub").close();
+$("#pubgo").onclick = async () => {
+  $("#pubgo").disabled = true; $("#publog").hidden = false; $("#publog").textContent = "올리는 중…";
+  try {
+    const r = await api("/api/publish", { method: "POST", body: JSON.stringify({ message: $("#pubmsg").value }) });
+    $("#publog").textContent = r.steps.map((s) => `${s.step}: ${s.ok ? "완료" : "건너뜀"}\n${s.out}`).join("\n\n") + "\n\n올렸습니다. 1~2분 뒤 사이트에 반영됩니다.";
+    status();
+  } catch (e) { $("#publog").textContent = "실패: " + e.message; $("#pubgo").disabled = false; }
+};
+load().catch((e) => say("오류: " + e.message));
+</script>
+</body>
+</html>
