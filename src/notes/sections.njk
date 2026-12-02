@@ -15,5 +15,5 @@ eleventyComputed:
 <h1>{{ sec.name }}</h1>
 <p class="lede">{{ sec.blurb }}</p>
 {% if items.length %}
-<ul class="list">{% for p in items %}<li><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time> <a href="{{ p.url }}">{{ p.data.title }}</a>{% if p.data.rating %} <span class="stars">{{ p.data.rating | stars }}</span>{% endif %}</li>{% endfor %}</ul>
+<ul class="rows">{% for p in items %}<li><a href="{{ p.url }}">{{ p.data.title }}{% if p.data.rating %}<span class="stars">{{ p.data.rating | stars }}</span>{% endif %}</a><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time></li>{% endfor %}</ul>
 {% else %}<p class="empty">아직 글이 없습니다.</p>{% endif %}

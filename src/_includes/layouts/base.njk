@@ -11,6 +11,9 @@
 {% if not site.indexing %}<meta name="robots" content="noindex, nofollow">{% endif %}
 <link rel="canonical" href="{{ page.url | absUrl }}">
 <link rel="alternate" type="application/atom+xml" title="{{ site.title }}" href="/feed.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/assets/style.css">
 <meta property="og:type" content="{{ 'article' if layout != 'layouts/base.njk' and page.url != '/' else 'website' }}">
 <meta property="og:title" content="{{ title or site.title }}">
@@ -23,20 +26,24 @@
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
 <header class="site">
-  <a class="name" href="/">{{ site.title }}</a>
-  <nav aria-label="주요 메뉴">
-    <a href="/wiki/"{% if "/wiki/" in page.url %} aria-current="page"{% endif %}>위키</a>
-    <a href="/notes/"{% if "/notes/" in page.url %} aria-current="page"{% endif %}>노트</a>
-    <a href="/about/"{% if page.url == "/about/" %} aria-current="page"{% endif %}>소개</a>
-    <a href="/search/"{% if page.url == "/search/" %} aria-current="page"{% endif %}>검색</a>
-  </nav>
+  <div class="wrap">
+    <a class="name" href="/">{{ site.title }}</a>
+    <nav aria-label="주요 메뉴"><ul>
+      <li><a href="/wiki/"{% if "/wiki/" in page.url %} aria-current="page"{% endif %}>위키</a></li>
+      {% for s in site.noteSections %}<li><a href="/notes/{{ s.key }}/"{% if ("/notes/" + s.key + "/") in page.url %} aria-current="page"{% endif %}>{{ s.name }}</a></li>
+      {% endfor %}<li><a href="/now/"{% if page.url == "/now/" %} aria-current="page"{% endif %}>지금</a></li>
+      <li><a href="/about/"{% if page.url == "/about/" %} aria-current="page"{% endif %}>소개…</a></li>
+    </ul></nav>
+  </div>
 </header>
-<main id="main">
+<main id="main" class="wrap">
 {{ content | safe }}
 </main>
 <footer class="site">
-  <p>© {{ site.author.name }} {{ site.author.jobTitle }} · <a href="/now/">지금 하는 것</a> · <a href="/feed.xml">RSS</a></p>
-  <p>이 사이트의 글은 공부 기록이자 일반 정보이며 법률 자문이 아닙니다.</p>
+  <div class="wrap">
+    <p>© {{ site.author.name }} {{ site.author.jobTitle }} · <a href="/notes/">모든 노트</a> · <a href="/search/">검색</a> · <a href="/feed.xml">RSS</a></p>
+    <p>이 사이트의 글은 공부 기록이자 일반 정보이며 법률 자문이 아닙니다.</p>
+  </div>
 </footer>
 </body>
 </html>

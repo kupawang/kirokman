@@ -40,6 +40,27 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers" });
   eleventyConfig.ignores.add("src/_lib/**");
 
+  // 사진 캡션: 한 줄에 사진만 있고 따옴표 제목이 붙으면 <figure>와 회색 캡션으로 바꿉니다.
+  //   ![대체 글](./images/a.jpg "사진 아래에 보일 설명")
+  eleventyConfig.amendLibrary("md", (md) => {
+    md.core.ruler.push("figure_caption", (state) => {
+      const t = state.tokens;
+      for (let i = 0; i < t.length - 2; i++) {
+        const [open, inline, close] = [t[i], t[i + 1], t[i + 2]];
+        if (open.type !== "paragraph_open" || inline.type !== "inline" || close.type !== "paragraph_close") continue;
+        const kids = (inline.children || []).filter((k) => !(k.type === "text" && !k.content.trim()));
+        if (kids.length !== 1 || kids[0].type !== "image") continue;
+        const caption = kids[0].attrGet("title");
+        if (!caption) continue;
+        kids[0].attrs = kids[0].attrs.filter(([k]) => k !== "title");
+        open.tag = close.tag = "figure";
+        const cap = new state.Token("html_block", "", 0);
+        cap.content = `<figcaption>${md.utils.escapeHtml(caption)}</figcaption>\n`;
+        t.splice(i + 2, 0, cap);
+      }
+    });
+  });
+
   // 날짜
   const toDate = (d) => (d instanceof Date ? d : new Date(d));
   eleventyConfig.addFilter("isoDate", (d) => toDate(d).toISOString().slice(0, 10));
@@ -54,6 +75,8 @@ export default function (eleventyConfig) {
   });
   eleventyConfig.addFilter("defaultJsonld", (url, title) => defaultGraph(url, title));
   eleventyConfig.addFilter("head", (arr, n) => (arr || []).slice(0, n));
+  // 목록에서 key가 같은 항목 하나 찾기 (Nunjucks의 selectattr는 값 비교를 못 함)
+  eleventyConfig.addFilter("findBy", (arr, key, val) => (arr || []).find((x) => (key in x ? x[key] : x.data && x.data[key]) === val));
   eleventyConfig.addFilter("byKey", (arr, key, val) => (arr || []).filter((x) => x.data[key] === val));
   eleventyConfig.addFilter("plain", (html) => String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
   eleventyConfig.addFilter("updated", (page) => page.data.updated || page.date);

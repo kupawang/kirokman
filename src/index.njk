@@ -2,19 +2,12 @@
 layout: layouts/base.njk
 permalink: /
 ---
-<section class="hello">
-  <h1>{{ site.title }}</h1>
-  <p class="lede">변리사 <a href="/about/">{{ site.author.name }}</a>의 공부 기록입니다. 특허·상표·디자인 실무에서 생긴 질문을 하나씩 찾아 <a href="/wiki/">위키</a>로 정리하고, 읽고 보고 만든 것은 <a href="/notes/">노트</a>에 남깁니다.</p>
-</section>
+<p class="intro">변리사 <a href="/about/">{{ site.author.name }}</a>의 공부 기록입니다. 특허·상표·디자인 실무에서 생긴 질문을 하나씩 찾아 위키로 정리하고, 읽고 보고 만든 것은 따로 적어 둡니다.</p>
 
-<section>
-  <h2>최근 고친 위키</h2>
-  <ul class="list">{% for p in collections.wikiRecent | head(8) %}<li><time datetime="{{ p | updated | isoDate }}">{{ p | updated | isoDate }}</time> <a href="{{ p.url }}">{{ p.data.title }}</a></li>{% endfor %}</ul>
-  <p><a href="/wiki/">위키 전체 보기 →</a></p>
-  <p class="meta"><a href="/now/">지금 하는 것 →</a></p>
-</section>
+<a class="sec-title" href="/wiki/">위키</a>
+<ul class="rows">{% for p in collections.wikiRecent | head(10) %}<li><a href="{{ p.url }}">{{ p.data.title }}</a><time datetime="{{ p | updated | isoDate }}">{{ p | updated | isoDate }}</time></li>{% endfor %}</ul>
 
-<section>
-  <h2>최근 노트</h2>
-  <ul class="list">{% for p in collections.notes | head(6) %}<li><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time> <a href="{{ p.url }}">{{ p.data.title }}</a>{% if p.data.rating %} <span class="stars">{{ p.data.rating | stars }}</span>{% endif %}</li>{% endfor %}</ul>
-</section>
+{% for sec in site.noteSections %}{% set items = collections.notes | byKey("section", sec.key) %}{% if items.length %}
+<a class="sec-title" href="/notes/{{ sec.key }}/">{{ sec.name }}</a>
+<ul class="rows">{% for p in items | head(5) %}<li><a href="{{ p.url }}">{{ p.data.title }}{% if p.data.rating %}<span class="stars" aria-label="{{ p.data.rating }}점">{{ p.data.rating | stars }}</span>{% endif %}</a><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time></li>{% endfor %}</ul>
+{% endif %}{% endfor %}
