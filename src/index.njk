@@ -2,19 +2,25 @@
 layout: layouts/base.njk
 permalink: /
 ---
-<section class="hello">
-  <h1>{{ site.title }}</h1>
-  <p class="lede">변리사 <a href="/about/">{{ site.author.name }}</a>의 공부 기록입니다. 특허·상표·디자인 실무에서 생긴 질문을 하나씩 찾아 <a href="/wiki/">위키</a>로 정리하고, 읽고 보고 만든 것은 <a href="/notes/">노트</a>에 남깁니다.</p>
-</section>
-
-<section>
-  <h2>최근 고친 위키</h2>
-  <ul class="list">{% for p in collections.wikiRecent | head(8) %}<li><time datetime="{{ p | updated | isoDate }}">{{ p | updated | isoDate }}</time> <a href="{{ p.url }}">{{ p.data.title }}</a></li>{% endfor %}</ul>
-  <p><a href="/wiki/">위키 전체 보기 →</a></p>
-  <p class="meta"><a href="/now/">지금 하는 것 →</a></p>
-</section>
-
-<section>
-  <h2>최근 노트</h2>
-  <ul class="list">{% for p in collections.notes | head(6) %}<li><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time> <a href="{{ p.url }}">{{ p.data.title }}</a>{% if p.data.rating %} <span class="stars">{{ p.data.rating | stars }}</span>{% endif %}</li>{% endfor %}</ul>
-</section>
+{# 첫 화면: 소개 없이 칸별 목록만 (macwright.com처럼). 순서는 왼쪽 메뉴와 같습니다. #}
+{% for m in site.menu %}
+  {% if m.url == "/wiki/" %}
+<a class="sec-title" href="/wiki/">{{ m.name }}</a>
+<ul class="rows">{% for p in collections.wikiRecent | head(10) %}<li><a href="{{ p.url }}">{{ p.data.title }}</a><time datetime="{{ p | updated | isoDate }}">{{ p | updated | isoDate }}</time></li>{% endfor %}</ul>
+  {% elif m.url.startsWith("/notes/") %}
+    {% set key = m.url | replace("/notes/", "") | replace("/", "") %}
+    {% set items = collections.notes | byKey("section", key) %}
+    {% if items.length %}
+<a class="sec-title" href="{{ m.url }}">{{ m.name }}</a>
+      {% if key == "making" %}
+<div class="thumbs">{% for p in items | head(5) %}{% thumb p %}{% endfor %}</div>
+      {% else %}
+<ul class="rows">{% for p in items | head(5) %}<li><a href="{{ p.url }}">{{ p.data.title }}{% if p.data.rating %}<span class="stars" aria-label="{{ p.data.rating }}점">{{ p.data.rating | stars }}</span>{% endif %}</a><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time></li>{% endfor %}</ul>
+      {% endif %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+{% set items = collections.notes | byKey("section", "branding") %}{% if items.length %}
+<a class="sec-title" href="/notes/branding/">브랜딩</a>
+<ul class="rows">{% for p in items | head(5) %}<li><a href="{{ p.url }}">{{ p.data.title }}</a><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time></li>{% endfor %}</ul>
+{% endif %}

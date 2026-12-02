@@ -1,28 +1,28 @@
 ---
 layout: layouts/base.njk
 ---
-{% set cat = site.wikiCategories | selectattr("key", "equalto", category) | first %}
+{% set cat = site.wikiCategories | findBy("key", category) %}
 <article class="entry">
-  <p class="crumbs"><a href="/wiki/">위키</a> / <a href="/wiki/#{{ category }}">{{ cat.name if cat else category }}</a></p>
-  <h1>{{ title }}</h1>
-  {% if summary %}<p class="summary">{{ summary }}</p>{% endif %}
-  <p class="meta">
-    {{ site.author.name }} 변리사 ·
-    처음 씀 <time datetime="{{ page.date | isoDate }}">{{ page.date | koDate }}</time>
-    {% if updated %}· 고침 <time datetime="{{ updated | isoDate }}">{{ updated | koDate }}</time>{% endif %}
-  </p>
+  <header class="entry-head">
+    <p class="crumbs"><a href="/wiki/">위키</a> / <a href="/wiki/#{{ category }}">{{ cat.name if cat else category }}</a></p>
+    <h1>{{ title }}</h1>
+    {% if summary %}<p class="summary">{{ summary }}</p>{% endif %}
+    <p class="meta">
+      <time datetime="{{ page.date | isoDate }}">{{ page.date | koDate }}</time>{% if updated %}<span class="dot">·</span>고침 <time datetime="{{ updated | isoDate }}">{{ updated | koDate }}</time>{% endif %}<span class="dot">·</span>{{ site.author.name }} 변리사
+    </p>
+  </header>
   <div class="prose">{{ content | safe }}</div>
-  {% if sources and sources.length %}
-  <section class="sources">
+  {% if (sources and sources.length) or (related and related.length) %}
+  <footer class="after">
+    {% if sources and sources.length %}
     <h2>근거·출처</h2>
     <ol>{% for s in sources %}<li>{% if s.url %}<a href="{{ s.url }}">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}{% if s.note %} — {{ s.note }}{% endif %}</li>{% endfor %}</ol>
-  </section>
-  {% endif %}
-  {% if related and related.length %}
-  <section class="related">
+    {% endif %}
+    {% if related and related.length %}
     <h2>함께 볼 항목</h2>
-    <ul>{% for r in related %}{% set rp = collections.wiki | selectattr("fileSlug", "equalto", r) | first %}{% if rp %}<li><a href="{{ rp.url }}">{{ rp.data.title }}</a></li>{% endif %}{% endfor %}</ul>
-  </section>
+    <ul>{% for r in related %}{% set rp = collections.wiki | findBy("fileSlug", r) %}{% if rp %}<li><a href="{{ rp.url }}">{{ rp.data.title }}</a></li>{% endif %}{% endfor %}</ul>
+    {% endif %}
+  </footer>
   {% endif %}
   <p class="disclaimer">이 글은 공부 기록이며 개별 사건에 대한 법률 자문이 아닙니다.</p>
 </article>

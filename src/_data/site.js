@@ -1,7 +1,9 @@
 // 사이트 전체 설정. 이름·도메인이 정해지면 여기만 고치면 됩니다.
 // 배포 환경변수(SITE_URL, SITE_INDEXING)로 덮어쓸 수도 있습니다.
 export default {
-  title: "기록맨",                       // 사이트 이름 (미정: justicestone 등)
+  title: "정의 석 JUSTICE STONE",          // 사이트 이름 (브라우저 탭·검색 결과)
+  titleKo: "정의 석",                      // 맨 위 이름 첫 줄
+  titleEn: "JUSTICE STONE",                // 맨 위 이름 둘째 줄
   tagline: "공부하는 변리사의 지식재산 위키와 기록",
   description: "변리사 정의석이 특허·상표·디자인 실무를 공부하며 매일 정리하는 지식재산 위키. 책·영화 리뷰, 만들기, 브랜딩 기록을 곁들입니다.",
   url: process.env.SITE_URL || "https://justicestone.kr",
@@ -20,6 +22,14 @@ export default {
     worksFor: { name: "", url: "" },
     knowsAbout: ["특허", "상표", "디자인", "지식재산권", "상표 출원", "특허 출원"]
   },
+  // 왼쪽 메뉴 (순서대로). 브랜딩·지금은 아래쪽 꼬리말에 있습니다.
+  menu: [
+    { name: "생각", url: "/notes/thoughts/" },
+    { name: "리뷰", url: "/notes/reviews/" },
+    { name: "만들기", url: "/notes/making/" },
+    { name: "IP 위키", url: "/wiki/" },
+    { name: "소개", url: "/about/" }
+  ],
   wikiCategories: [
     { key: "trademark", name: "상표" },
     { key: "patent", name: "특허" },
