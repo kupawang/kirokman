@@ -30,6 +30,9 @@ export default {
     { name: "IP 위키", url: "/wiki/" },
     { name: "소개", url: "/about/" }
   ],
+  // 댓글(Cusdis). cusdis.com에 가입해 사이트를 추가하고 받은 App ID를 넣으면 글 아래에 댓글 창이 생깁니다.
+  // 비워 두면 댓글 창이 나오지 않습니다. 댓글은 승인한 것만 보입니다.
+  comments: { provider: "cusdis", host: "https://cusdis.com", appId: process.env.CUSDIS_APP_ID || "" },
   wikiCategories: [
     { key: "trademark", name: "상표" },
     { key: "patent", name: "특허" },
