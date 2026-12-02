@@ -45,11 +45,37 @@
   dialog input, dialog select { width:100%; padding:.35rem .5rem; border:1px solid var(--line); border-radius:4px; }
   dialog .row { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
   pre.log { white-space:pre-wrap; font-size:12px; background:var(--soft); padding:.6rem; border-radius:4px; max-height:16rem; overflow:auto; }
+  .modes { display:flex; gap:0; margin-right:auto; }
+  .modes button { border-radius:0; } .modes button:first-child { border-radius:4px 0 0 4px; } .modes button:last-child { border-radius:0 4px 4px 0; border-left:0; }
+  .modes button.on { background:var(--fg); color:#fff; border-color:var(--fg); }
+  header b { margin-right:1rem !important; }
+  #study { display:none; grid-column:1/-1; grid-template-columns:16rem minmax(24rem,1.3fr) minmax(20rem,1fr); min-height:0; }
+  body.study > aside, body.study > main, body.study > section.preview { display:none; }
+  body.study #study { display:grid; }
+  #study .col { overflow:auto; border-right:1px solid var(--line); min-height:0; }
+  #study .card { padding:1rem 1.2rem 3rem; }
+  #study .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+  #study label { display:block; font-size:12px; color:var(--muted); margin:.8rem 0 .25rem; font-weight:500; }
+  #study input, #study select, #study textarea { width:100%; font:inherit; border:1px solid var(--line); border-radius:4px; padding:.4rem .55rem; background:#fff; color:var(--fg); }
+  #study textarea { font:500 14.5px/1.75 var(--font); resize:vertical; min-height:5.5rem; }
+  #study input.title { font-size:18px; font-weight:700; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:.3rem 0; background:transparent; }
+  #study .sec { font-size:13px; font-weight:800; color:var(--fg); margin-top:1.4rem; }
+  .comments { padding:1rem 1.1rem; }
+  .comments h3 { font-size:13px; margin:0 0 .5rem; }
+  .comments ul { list-style:none; padding:0; margin:0 0 1rem; }
+  .comments li { border-left:2px solid var(--fg); padding:.2rem 0 .2rem .7rem; margin:.6rem 0; white-space:pre-wrap; }
+  .comments li small { display:block; color:var(--muted); font-size:11.5px; }
+  .comments li button { font-size:11px; padding:0 .35rem; margin-left:.3rem; }
+  .comments textarea { width:100%; min-height:5rem; }
+  .actions { display:grid; gap:.5rem; margin-top:1.4rem; padding-top:1rem; border-top:1px solid var(--line); }
+  .actions p { margin:0; font-size:12px; color:var(--muted); }
+  .badge { font-size:10.5px; padding:0 .3rem; border-radius:3px; background:var(--soft); color:var(--muted); margin-left:.3rem; }
 </style>
 </head>
 <body>
 <header>
   <b id="site">편집기</b>
+  <nav class="modes"><button id="m-write" class="on">글쓰기</button><button id="m-study">공부방</button></nav>
   <span id="status">불러오는 중…</span>
   <button id="gbbtn" hidden>방명록</button>
   <button id="publish" class="primary" title="저장된 글을 GitHub에 올립니다. 1~2분 뒤 사이트에 반영됩니다.">발행</button>
@@ -75,6 +101,28 @@
   <div class="bar"><span class="path" id="purl">미리보기</span><button id="open">새 창</button></div>
   <iframe id="frame" title="미리보기"></iframe>
 </section>
+
+<div id="study">
+  <div class="col">
+    <div class="tools" style="padding:.6rem;display:flex;gap:.4rem;border-bottom:1px solid var(--line)">
+      <select id="sfilter" style="flex:1"><option value="">전체</option><option>공부 중</option><option>글감</option><option>글로 씀</option></select>
+      <button id="snew">새 카드</button>
+    </div>
+    <ul id="slist" style="list-style:none;margin:0;padding:.3rem 0"></ul>
+  </div>
+  <div class="col"><div class="card" id="scard"><p class="empty" style="margin-top:30vh">왼쪽에서 카드를 고르거나 새 카드를 만드세요.<br><small>판례·뉴스를 판례요강처럼 정리하고, 내 코멘트를 쌓아 두는 곳입니다.<br>공부방은 내 컴퓨터에만 저장되고 사이트·GitHub에 올라가지 않습니다.</small></p></div></div>
+  <div class="col"><div class="comments" id="scomments" hidden>
+    <h3>내 코멘트</h3>
+    <ul id="clist"></ul>
+    <textarea id="cnew" placeholder="읽다가 든 생각, 실무에서 겪은 일, 의문점… (Ctrl+Enter로 남기기)"></textarea>
+    <button id="cadd" style="margin-top:.4rem">코멘트 남기기</button>
+    <div class="actions">
+      <button class="primary" id="tonote">이 카드로 글 쓰기</button>
+      <p>판시사항 → 쟁점, 판결요지 → 판단, 내 코멘트 → 실무에서는 으로 옮긴 판례 노트 초안을 만들고 글쓰기 화면에서 엽니다.</p>
+      <p id="snote"></p>
+    </div>
+  </div></div>
+</div>
 
 <dialog id="dlg">
   <form method="dialog" id="newform">
@@ -234,7 +282,129 @@ $("#gblist").onclick = async (e) => {
   await api("/api/guestbook/" + b.dataset.id, b.dataset.del ? { method: "DELETE" } : { method: "POST", body: JSON.stringify({ status: b.dataset.s }) });
   gbLoad();
 };
-load().then(() => { if (cfg.guestbook) { $("#gbbtn").hidden = false; $("#gbstatus").value = "pending"; gbLoad().catch(() => {}); } }).catch((e) => say("오류: " + e.message));
+// ───────── 공부방 ─────────
+// 카드 한 장 = study/ 폴더의 마크다운 파일 하나. 머리말(사건 정보) + 요강 칸(## 제목) + 내 코멘트.
+const SECTIONS = {
+  case: [["holding", "판시사항"], ["summary", "판결요지"], ["statutes", "참조조문"], ["precedents", "참조판례"], ["facts", "사실관계"]],
+  news: [["holding", "무슨 일인가"], ["summary", "핵심 내용"], ["statutes", "관련 법조문"], ["precedents", "관련 판례·사건"], ["facts", "배경"]]
+};
+const FIELDS = ["title", "kind", "court", "caseNo", "decided", "sourceUrl", "status", "wiki", "created", "note"];
+let scur = null, scard = null, stimer = null;
+const nowKst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+
+function parseCard(text) {
+  const c = { kind: "case", status: "공부 중", wiki: "", comments: [], sec: {} };
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (m) for (const line of m[1].split(/\r?\n/)) { const k = line.match(/^(\w+):\s*(.*)$/); if (k) c[k[1]] = k[2].replace(/^"(.*)"$/, "$1").replace(/^\[(.*)\]$/, "$1"); }
+  const body = m ? text.slice(m[0].length) : text;
+  for (const part of body.split(/^## /m).slice(1)) {
+    const nl = part.indexOf("\n"), head = part.slice(0, nl).trim(), val = part.slice(nl + 1).trim();
+    if (head === "내 코멘트") c.comments = val.split(/\n(?=- \d{4}-\d{2}-\d{2} \d{2}:\d{2} \| )/).filter(Boolean).map((l) => { const x = l.match(/^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \| ([\s\S]*)$/); return x ? { at: x[1], text: x[2].replace(/\n  /g, "\n") } : null; }).filter(Boolean);
+    else { const all = [...SECTIONS.case, ...SECTIONS.news]; const f = all.find(([, label]) => label === head); if (f) c.sec[f[0]] = val; }
+  }
+  return c;
+}
+function cardText(c) {
+  const q = (v) => (/[:#\[\]"]/.test(v || "") ? JSON.stringify(v) : v || "");
+  const head = FIELDS.map((k) => k === "wiki" ? `wiki: [${c.wiki || ""}]` : `${k}: ${k === "title" ? JSON.stringify(c.title || "") : q(c[k])}`).join("\n");
+  const secs = SECTIONS[c.kind === "news" ? "news" : "case"].map(([k, label]) => `## ${label}\n\n${(c.sec[k] || "").trim()}\n`).join("\n");
+  const com = c.comments.map((x) => `- ${x.at} | ${x.text.replace(/\n/g, "\n  ")}`).join("\n");
+  return `---\n${head}\n---\n\n${secs}\n## 내 코멘트\n\n${com}\n`;
+}
+async function sRefresh() {
+  const items = await api("/api/study"), f = $("#sfilter").value;
+  $("#slist").innerHTML = items.filter((x) => !f || x.status === f).map((x) => `<li><a href="#" data-s="${x.path}" class="${scur === x.path ? "on" : ""}" style="display:block;padding:.4rem .8rem;color:inherit;text-decoration:none;${scur === x.path ? "background:var(--soft);font-weight:700" : ""}">${esc(x.title || "(제목 없음)")}<span class="badge">${esc(x.status)}</span><small style="display:block;color:var(--muted);font-size:11.5px">${esc(x.caseNo || (x.kind === "news" ? "뉴스" : ""))} ${esc(x.date)}</small></a></li>`).join("") || '<li style="padding:.8rem;color:var(--muted)">카드가 없습니다.</li>';
+}
+async function sOpen(p) {
+  const { text } = await api("/api/study/file?path=" + encodeURIComponent(p));
+  scur = p; scard = parseCard(text); sRender(); sRefresh(); localStorage.setItem("lastStudy", p);
+}
+function sRender() {
+  const c = scard, news = c.kind === "news";
+  const opt = (v, list) => list.map((o) => `<option${o === v ? " selected" : ""}>${o}</option>`).join("");
+  const wikiOpts = posts.filter((p) => p.kind === "wiki").map((p) => `<option value="${p.path.replace(/^.*\//, "").replace(/\.md$/, "")}">${esc(p.title)}</option>`).join("");
+  $("#scard").innerHTML = `
+    <input class="title" data-f="title" value="${esc(c.title || "")}" placeholder="${news ? "뉴스 제목 또는 한 줄 요약" : "사건 이름 (예: ○○ 상표 식별력 사건)"}">
+    <div class="grid2">
+      <div><label>종류</label><select data-f="kind"><option value="case"${!news ? " selected" : ""}>판례·심결</option><option value="news"${news ? " selected" : ""}>뉴스·사례</option></select></div>
+      <div><label>상태</label><select data-f="status">${opt(c.status, ["공부 중", "글감", "글로 씀"])}</select></div>
+      <div><label>${news ? "매체" : "법원·기관"}</label><input data-f="court" value="${esc(c.court || "")}" placeholder="${news ? "예: 특허청 보도자료" : "예: 대법원, 특허법원, 특허심판원"}"></div>
+      <div><label>${news ? "기사·자료 날짜" : "사건번호"}</label><input data-f="${news ? "decided" : "caseNo"}" value="${esc((news ? c.decided : c.caseNo) || "")}" placeholder="${news ? "2026-12-03" : "예: 2025후0000"}"></div>
+      ${news ? "" : `<div><label>선고일</label><input data-f="decided" value="${esc(c.decided || "")}" placeholder="2026-11-30"></div>`}
+      <div><label>원문 주소</label><input data-f="sourceUrl" value="${esc(c.sourceUrl || "")}" placeholder="https://"></div>
+    </div>
+    <label>관련 위키 항목 <small>(쉼표로 여러 개)</small></label>
+    <input data-f="wiki" value="${esc(c.wiki || "")}" list="wikilist" placeholder="예: trademark-distinctiveness"><datalist id="wikilist">${wikiOpts}</datalist>
+    ${SECTIONS[news ? "news" : "case"].map(([k, label]) => `<label class="sec">${label}</label><textarea data-s="${k}" rows="${k === "summary" ? 7 : 4}">${esc(c.sec[k] || "")}</textarea>`).join("")}
+    <p id="srclink" style="margin-top:1rem"${c.sourceUrl ? "" : " hidden"}><a href="${esc(c.sourceUrl || "")}" target="_blank" rel="noopener">원문 열기 ↗</a></p>`;
+  $("#scomments").hidden = false;
+  $("#clist").innerHTML = c.comments.map((x, i) => `<li>${esc(x.text)}<small>${x.at}<button data-del="${i}">지우기</button></small></li>`).join("") || '<li style="border:0;color:var(--muted);padding-left:0">아직 코멘트가 없습니다.</li>';
+  $("#snote").innerHTML = c.note ? `이 카드로 만든 글: <a href="#" id="gonote">${esc(c.note)}</a>` : "";
+}
+function sChanged() { clearTimeout(stimer); say("공부 카드 고치는 중…"); stimer = setTimeout(sSave, 1200); }
+async function sSave() { if (!scur) return; clearTimeout(stimer); await api("/api/study/file?path=" + encodeURIComponent(scur), { method: "PUT", body: cardText(scard) }); say("공부 카드 저장 " + new Date().toLocaleTimeString("ko-KR")); sRefresh(); }
+$("#scard").addEventListener("input", (e) => {
+  const t = e.target; if (!scard) return;
+  if (t.dataset.f) scard[t.dataset.f] = t.value; else if (t.dataset.s) scard.sec[t.dataset.s] = t.value;
+  if (t.dataset.f === "kind") { sRender(); }
+  sChanged();
+});
+$("#scard").addEventListener("change", (e) => {
+  if (e.target.dataset.f !== "sourceUrl") return;
+  const v = e.target.value.trim(), box = $("#srclink");
+  box.hidden = !/^https?:\/\//.test(v); box.querySelector("a").href = v;
+});
+$("#slist").onclick = (e) => { const a = e.target.closest("a[data-s]"); if (a) { e.preventDefault(); sSave().finally(() => sOpen(a.dataset.s)); } };
+$("#sfilter").onchange = sRefresh;
+$("#snew").onclick = async () => {
+  const kind = confirm("판례·심결 카드를 만들까요?\n(취소를 누르면 뉴스·사례 카드)") ? "case" : "news";
+  const c = { title: "", kind, status: "공부 중", wiki: "", created: nowKst().slice(0, 10), comments: [], sec: {} };
+  const r = await api("/api/study/new", { method: "POST", body: JSON.stringify({ content: cardText(c) }) });
+  await sOpen(r.path); $("#scard input.title").focus();
+};
+function addComment() {
+  const t = $("#cnew").value.trim(); if (!t || !scard) return;
+  scard.comments.push({ at: nowKst(), text: t }); $("#cnew").value = ""; sRender(); sSave();
+}
+$("#cadd").onclick = addComment;
+$("#cnew").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") addComment(); });
+$("#clist").onclick = (e) => { const b = e.target.closest("button[data-del]"); if (b && confirm("이 코멘트를 지울까요?")) { scard.comments.splice(Number(b.dataset.del), 1); sRender(); sSave(); } };
+$("#scomments").addEventListener("click", (e) => { if (e.target.id === "gonote") { e.preventDefault(); setMode("write"); open(scard.note); } });
+
+// 카드 → 판례 노트 초안
+$("#tonote").onclick = async () => {
+  const c = scard; if (!c) return;
+  if (!c.title) return alert("카드 제목을 먼저 적어 주세요.");
+  if (c.note && !confirm("이미 이 카드로 만든 글이 있습니다. 하나 더 만들까요?")) return;
+  await sSave();
+  const news = c.kind === "news", d = nowKst().slice(0, 10);
+  const first = (c.sec.summary || "").split(/\n/).map((s) => s.trim()).find(Boolean) || "";
+  const y = (v) => JSON.stringify(v || "");
+  const head = news
+    ? `---\ntitle: ${y(c.title)}\nsection: thoughts\ndate: ${d}\ndraft: true\nsummary: ${y(first.slice(0, 140))}\nwiki: [${c.wiki || ""}]\n---\n`
+    : `---\ntitle: ${y(c.title)}\nsection: cases\ndate: ${d}\ndraft: true\ncourt: ${y(c.court)}\ncaseNo: ${y(c.caseNo)}\ndecided: ${c.decided || ""}\nresult: ${y(first.slice(0, 140))}\nsourceUrl: ${c.sourceUrl || ""}\nwiki: [${c.wiki || ""}]\n---\n`;
+  const L = Object.fromEntries(SECTIONS[news ? "news" : "case"]);
+  const quote = c.comments.length ? c.comments.map((x) => "> " + x.text.replace(/\n/g, "\n> ")).join("\n>\n") : "> (여기에 실무에서 왜 중요한지 내 생각을 씁니다)";
+  const body = news
+    ? `${c.sourceUrl ? `[원문](${c.sourceUrl})${c.court ? ` · ${c.court}` : ""}${c.decided ? ` · ${c.decided}` : ""}\n\n` : ""}## ${L.holding}\n\n${c.sec.holding || ""}\n\n## ${L.summary}\n\n${c.sec.summary || ""}\n\n## 내 생각\n\n${quote}\n`
+    : `## 쟁점\n\n${c.sec.holding || ""}\n\n## 판단\n\n${c.sec.summary || ""}\n${c.sec.statutes ? `\n관련 조문: ${c.sec.statutes.replace(/\n+/g, ", ")}\n` : ""}\n## 실무에서는\n\n${quote}\n`;
+  const slug = (c.caseNo || "").replace(/[^0-9a-zA-Z]+/g, "-").toLowerCase().replace(/^-|-$/g, "");
+  const r = await api("/api/new", { method: "POST", body: JSON.stringify({ kind: news ? "thoughts" : "cases", title: c.title, slug: slug ? `case-${slug}` : "", content: head + body }) });
+  c.note = r.path; c.status = "글로 씀"; await sSave(); sRender();
+  await refresh(); setMode("write"); open(r.path);
+};
+
+// 글쓰기 ↔ 공부방
+function setMode(m) {
+  document.body.classList.toggle("study", m === "study");
+  $("#m-write").classList.toggle("on", m === "write"); $("#m-study").classList.toggle("on", m === "study");
+  localStorage.setItem("mode", m);
+  if (m === "study") sRefresh().then(() => { const l = localStorage.getItem("lastStudy"); if (l && !scur) sOpen(l).catch(() => {}); });
+}
+$("#m-write").onclick = () => { sSave(); setMode("write"); };
+$("#m-study").onclick = () => setMode("study");
+
+load().then(() => { if (localStorage.getItem("mode") === "study") setMode("study"); if (cfg.guestbook) { $("#gbbtn").hidden = false; $("#gbstatus").value = "pending"; gbLoad().catch(() => {}); } }).catch((e) => say("오류: " + e.message));
 </script>
 </body>
 </html>

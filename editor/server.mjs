@@ -12,6 +12,8 @@ import site from "../src/_data/site.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
+// 공부방: 판례·뉴스 공부 카드. 내 메모가 들어가므로 저장소(공개)에 올리지 않는 study/ 폴더에 둡니다.
+const STUDY = path.join(ROOT, "study");
 const PORT = Number(process.env.EDITOR_PORT || 4321);
 const PREVIEW_PORT = Number(process.env.PREVIEW_PORT || 8080);
 
@@ -52,6 +54,11 @@ const safe = (rel, { md = true } = {}) => {
   const abs = path.resolve(ROOT, rel || "");
   if (!abs.startsWith(SRC + path.sep)) throw new Error("src 폴더 밖은 열 수 없습니다");
   if (md && !abs.endsWith(".md")) throw new Error(".md 파일만 열 수 있습니다");
+  return abs;
+};
+const safeStudy = (r) => {
+  const abs = path.resolve(ROOT, r || "");
+  if (!abs.startsWith(STUDY + path.sep) || !abs.endsWith(".md")) throw new Error("study 폴더의 .md 만 열 수 있습니다");
   return abs;
 };
 const rel = (abs) => path.relative(ROOT, abs).split(path.sep).join("/");
@@ -109,13 +116,29 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, url: urlOf(abs, front(fs.readFileSync(abs, "utf8"))) });
     }
     if (req.method === "POST" && p === "/api/new") {
-      const { kind, title, slug } = JSON.parse((await readBody(req)).toString("utf8"));
+      const { kind, title, slug, content } = JSON.parse((await readBody(req)).toString("utf8"));
       const clean = String(slug || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || `note-${Date.now().toString(36)}`;
       const abs = kind === "wiki" ? path.join(SRC, "wiki", `${clean}.md`) : path.join(SRC, "notes", kind, `${today()}-${clean}.md`);
       safe(rel(abs));
       if (fs.existsSync(abs)) return send(res, 409, { error: "같은 이름의 글이 이미 있습니다" });
       fs.mkdirSync(path.dirname(abs), { recursive: true });
-      fs.writeFileSync(abs, template(kind, title || "제목"));
+      fs.writeFileSync(abs, content || template(kind, title || "제목"));
+      return send(res, 200, { path: rel(abs) });
+    }
+    // ── 공부방
+    if (req.method === "GET" && p === "/api/study") {
+      const items = walk(STUDY).map((abs) => { const fm = front(fs.readFileSync(abs, "utf8"));
+        return { path: rel(abs), title: fm.title || slugOf(abs), caseNo: fm.caseNo || "", kind: fm.kind || "case", status: fm.status || "공부 중", date: fm.created || "" }; })
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      return send(res, 200, items);
+    }
+    if (req.method === "GET" && p === "/api/study/file") return send(res, 200, { text: fs.readFileSync(safeStudy(u.searchParams.get("path")), "utf8") });
+    if (req.method === "PUT" && p === "/api/study/file") { fs.writeFileSync(safeStudy(u.searchParams.get("path")), (await readBody(req)).toString("utf8")); return send(res, 200, { ok: true }); }
+    if (req.method === "POST" && p === "/api/study/new") {
+      const { content } = JSON.parse((await readBody(req)).toString("utf8"));
+      fs.mkdirSync(STUDY, { recursive: true });
+      let abs = path.join(STUDY, `${today()}-${Date.now().toString(36)}.md`);
+      fs.writeFileSync(abs, content);
       return send(res, 200, { path: rel(abs) });
     }
     if (req.method === "POST" && p === "/api/upload") {
