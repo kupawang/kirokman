@@ -576,7 +576,7 @@ function scoutRender() {
   $("#cands").innerHTML = (r.error ? `<p style="color:#b00">${esc(r.error)}</p>` : "") + (r.note ? `<p class="meta" style="font-size:12.5px;color:var(--muted)">${esc(r.note)}</p>` : "") +
     [...r.candidates].sort((a, b) => (a.rank || 99) - (b.rank || 99)).map((c) => { const st = c.status || "new";
       return `<div class="cand ${st === "new" ? "" : "done"}" data-id="${esc(c.id)}">
-      <div class="meta">${c.recommended ? '<span class="badge rec">추천</span> ' : ""}${esc(c.rank ? c.rank + "순위 · " : "")}${esc(c.type || "")} · ${esc(c.id || "")} <span class="badge">${STATUS_LABEL[st] || esc(st)}</span></div>
+      <div class="meta">${c.recommended ? '<span class="badge rec">추천</span> ' : ""}${esc(c.rank ? c.rank + "순위 · " : "")}${esc(c.type || "")} · ${esc(c.id || "")} <span class="badge">${STATUS_LABEL[st] || esc(st)}</span>${c.used ? ' <span class="badge">정스타에서 씀</span>' : ""}</div>
       <h3>${esc(c.title || "(제목 없음)")}</h3>
       ${c.hook ? `<p class="hook">${esc(c.hook)}</p>` : ""}
       <dl>${row("사건", [c.court, c.case_no].filter(Boolean).join(" "))}${row("날짜", [c.decided && (/선고|결정|심결/.test(c.decided) ? c.decided : "선고 " + c.decided), c.event_date && "발생·게시 " + c.event_date, c.checked_at && "확인 " + c.checked_at].filter(Boolean).join(" · "))}${row("절차", c.procedure)}${row("판단", c.summary)}${row("실무 질문", c.practical_point)}${row("원문 쪽", [c.pdf, c.pages].filter(Boolean).join(" · "))}${row("미확인", c.uncertainty)}${row("글 구성", c.outline)}${row("이미 씀", c.used)}

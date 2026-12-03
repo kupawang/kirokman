@@ -67,7 +67,7 @@ function jeongstarRounds() {
         summary: first(c.legal_core, c.recommendation_reason), practical_point: first(c.practical_point, c.practice_point, c.practice_question),
         source_urls: [...new Set([...(c.primary_sources || []), ...(c.source_urls || []), ...(c.original_pdf_url ? [c.original_pdf_url] : []), ...(c.secondary_sources || [])].filter((x) => typeof x === "string" && /^https?:/.test(x)))],
         pdf: c.attachment_note, pages: c.evidence_note, uncertainty: c.uncertainty, outline: c.expected_outline,
-        status: m.status || (u ? "jeongstar" : "new"), card: m.card, used: u ? `${u.post_directory || ""} (${u.status === "published" ? "네이버 발행" : "정스타 초안"})` : ""
+        status: m.status || "new", card: m.card, used: u ? `${u.post_directory || ""} (${u.status === "published" ? "네이버 발행" : "정스타 초안"})` : ""
       };
     });
     return { file: "정스타/" + f, date: j.date_kst || f.slice(0, 10), source: "정스타", note: [j.selection_label, j.scope_note].filter(Boolean).join(" · "), candidates: cands };
