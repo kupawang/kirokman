@@ -1,0 +1,17 @@
+# 방명록 서버 (Cloudflare Workers 무료 요금제)
+# 처음 한 번: npx wrangler login → npx wrangler d1 create guestbook → 아래 database_id 채우기
+#            npx wrangler d1 execute guestbook --remote --file=schema.sql
+#            npx wrangler secret put ADMIN_TOKEN       (편집기에서 쓸 긴 비밀번호)
+#            npx wrangler secret put TURNSTILE_SECRET  (Cloudflare Turnstile 비밀 키)
+#            npx wrangler deploy
+name = "justicestone-guestbook"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://justicestone.kr,https://www.justicestone.kr,http://localhost:8080"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "guestbook"
+database_id = "00000000-0000-0000-0000-000000000000"

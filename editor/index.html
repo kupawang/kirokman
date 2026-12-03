@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>편집기 · 정의 석</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+  :root { --bg:#fffefc; --fg:#111; --muted:#777; --line:#e6e4df; --soft:#f4f2ee; --accent:#111;
+    --font:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--fg); font:400 14px/1.5 var(--font); display:grid;
+    grid-template-columns: 16rem minmax(22rem,1fr) minmax(22rem,1fr); grid-template-rows: auto 1fr; }
+  header { grid-column:1/-1; display:flex; align-items:center; gap:.8rem; padding:.55rem 1rem; border-bottom:1px solid var(--line); }
+  header b { font-weight:800; margin-right:auto; }
+  button, select, input { font:inherit; }
+  button { border:1px solid var(--line); background:#fff; padding:.3rem .75rem; border-radius:4px; cursor:pointer; }
+  button:hover { border-color:#bbb; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  #status { color:var(--muted); font-size:12.5px; }
+  aside { border-right:1px solid var(--line); overflow:auto; display:flex; flex-direction:column; }
+  aside .tools { padding:.6rem; display:flex; gap:.4rem; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); }
+  aside input { flex:1; min-width:0; border:1px solid var(--line); border-radius:4px; padding:.3rem .5rem; background:#fff; }
+  aside ul { list-style:none; margin:0; padding:.3rem 0; }
+  aside h3 { font-size:11.5px; color:var(--muted); font-weight:700; margin:.8rem .8rem .2rem; }
+  aside li a { display:block; padding:.28rem .8rem; color:inherit; text-decoration:none; }
+  aside li a:hover { background:var(--soft); }
+  aside li a.on { background:var(--soft); font-weight:700; }
+  aside li small { color:var(--muted); display:block; font-size:11.5px; }
+  .tag { font-size:10.5px; border:1px solid var(--line); border-radius:3px; padding:0 .25rem; color:var(--muted); margin-left:.25rem; font-weight:400; }
+  main { display:flex; flex-direction:column; min-width:0; border-right:1px solid var(--line); }
+  .bar { display:flex; gap:.4rem; align-items:center; padding:.45rem .7rem; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .bar .path { color:var(--muted); font-size:12px; margin-right:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  label.draft { display:flex; gap:.3rem; align-items:center; font-size:13px; }
+  textarea { flex:1; width:100%; border:0; outline:0; resize:none; padding:1.1rem 1.2rem; background:transparent; color:inherit;
+    font:500 15px/1.8 var(--font); tab-size:2; }
+  textarea.drop { background:var(--soft); }
+  section.preview { display:flex; flex-direction:column; min-width:0; }
+  iframe { flex:1; width:100%; border:0; background:#fff; }
+  .empty { margin:auto; color:var(--muted); text-align:center; }
+  dialog { border:1px solid var(--line); border-radius:6px; padding:1.2rem; min-width:22rem; }
+  dialog label { display:block; margin:.6rem 0 .2rem; font-size:12.5px; color:var(--muted); }
+  dialog input, dialog select { width:100%; padding:.35rem .5rem; border:1px solid var(--line); border-radius:4px; }
+  dialog .row { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
+  pre.log { white-space:pre-wrap; font-size:12px; background:var(--soft); padding:.6rem; border-radius:4px; max-height:16rem; overflow:auto; }
+  .modes { display:flex; gap:0; margin-right:auto; }
+  .modes button { border-radius:0; } .modes button:first-child { border-radius:4px 0 0 4px; } .modes button:last-child { border-radius:0 4px 4px 0; border-left:0; }
+  .modes button.on { background:var(--fg); color:#fff; border-color:var(--fg); }
+  header b { margin-right:1rem !important; }
+  #study { display:none; grid-column:1/-1; grid-template-columns:16rem minmax(24rem,1.3fr) minmax(20rem,1fr); min-height:0; }
+  body.study > aside, body.study > main, body.study > section.preview { display:none; }
+  body.study #study { display:grid; }
+  #study .col { overflow:auto; border-right:1px solid var(--line); min-height:0; }
+  #study .card { padding:1rem 1.2rem 3rem; }
+  #study .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+  #study label { display:block; font-size:12px; color:var(--muted); margin:.8rem 0 .25rem; font-weight:500; }
+  #study input, #study select, #study textarea { width:100%; font:inherit; border:1px solid var(--line); border-radius:4px; padding:.4rem .55rem; background:#fff; color:var(--fg); }
+  #study textarea { font:500 14.5px/1.75 var(--font); resize:vertical; min-height:5.5rem; }
+  #study input.title { font-size:18px; font-weight:700; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:.3rem 0; background:transparent; }
+  #study .sec { font-size:13px; font-weight:800; color:var(--fg); margin-top:1.4rem; }
+  .comments { padding:1rem 1.1rem; }
+  .comments h3 { font-size:13px; margin:0 0 .5rem; }
+  .comments ul { list-style:none; padding:0; margin:0 0 1rem; }
+  .comments li { border-left:2px solid var(--fg); padding:.2rem 0 .2rem .7rem; margin:.6rem 0; white-space:pre-wrap; }
+  .comments li small { display:block; color:var(--muted); font-size:11.5px; }
+  .comments li button { font-size:11px; padding:0 .35rem; margin-left:.3rem; }
+  .comments textarea { width:100%; min-height:5rem; }
+  .actions { display:grid; gap:.5rem; margin-top:1.4rem; padding-top:1rem; border-top:1px solid var(--line); }
+  .actions p { margin:0; font-size:12px; color:var(--muted); }
+  #scout { display:none; grid-column:1/-1; grid-template-columns:17rem 1fr; min-height:0; }
+  body.scout > aside, body.scout > main, body.scout > section.preview { display:none; }
+  body.scout #scout { display:grid; }
+  #scout .col { overflow:auto; border-right:1px solid var(--line); min-height:0; }
+  #scout .side { padding:.8rem; display:grid; gap:.5rem; align-content:start; }
+  #scout .side input, #scout .side textarea { width:100%; font:inherit; border:1px solid var(--line); border-radius:4px; padding:.4rem .55rem; background:#fff; }
+  #scout .side small { color:var(--muted); font-size:11.5px; line-height:1.5; }
+  #rounds { list-style:none; margin:.4rem -.8rem 0; padding:0; border-top:1px solid var(--line); }
+  #rounds a { display:block; padding:.45rem .8rem; color:inherit; text-decoration:none; }
+  #rounds a.on { background:var(--soft); font-weight:700; }
+  #cands { padding:1.2rem 1.6rem 4rem; max-width:52rem; }
+  #cands .cand { border:1px solid var(--line); border-radius:6px; padding:1rem 1.2rem; margin:0 0 1rem; background:#fff; }
+  #cands .cand.done { opacity:.55; }
+  #cands h3 { margin:.1rem 0 .4rem; font-size:17px; }
+  #cands .meta { font-size:12.5px; color:var(--muted); }
+  #cands .hook { margin:.6rem 0; }
+  #cands dl { display:grid; grid-template-columns:6.5rem 1fr; gap:.25rem .8rem; font-size:13.5px; margin:.6rem 0; }
+  #cands dt { color:var(--muted); } #cands dd { margin:0; white-space:pre-wrap; }
+  #cands .row { display:flex; gap:.4rem; margin-top:.7rem; }
+  .badge.rec { background:var(--fg); color:#fff; }
+  #study .tabs { display:flex; gap:.3rem; align-items:center; padding:.5rem .8rem; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; flex-wrap:wrap; }
+  #study .tabs button { font-size:12.5px; } #study .tabs button.on { background:var(--fg); color:#fff; border-color:var(--fg); }
+  #study .tabs .sp { flex:1; }
+  .jobbox { margin:.8rem 1.2rem 0; border:1px solid var(--line); border-radius:6px; padding:.7rem .9rem; background:#fff; font-size:13px; }
+  .jobbox ol { margin:.4rem 0 0; padding-left:1.2rem; color:var(--muted); font-size:12px; max-height:9rem; overflow:auto; }
+  .jobbox .live { white-space:pre-wrap; margin-top:.5rem; max-height:14rem; overflow:auto; }
+  .pane { padding:1rem 1.2rem 3rem; }
+  .pane pre { white-space:pre-wrap; font:13px/1.7 var(--font); background:#fff; border:1px solid var(--line); border-radius:6px; padding:1rem; }
+  .md { font-size:14.5px; line-height:1.75; } .md h2 { font-size:16px; margin:1.4rem 0 .4rem; } .md h3 { font-size:14.5px; margin:1rem 0 .3rem; }
+  .md p { margin:.5rem 0; } .md ul, .md ol { padding-left:1.3rem; margin:.4rem 0; } .md blockquote { margin:.5rem 0; padding-left:.8rem; border-left:2px solid var(--line); color:var(--muted); }
+  .md code { background:var(--soft); padding:0 .25rem; border-radius:3px; font-size:.92em; } .md a { word-break:break-all; }
+  .md table { border-collapse:collapse; font-size:13px; } .md td, .md th { border:1px solid var(--line); padding:.2rem .4rem; }
+  .chat { padding:.8rem 1rem 1rem; display:flex; flex-direction:column; gap:.6rem; }
+  .turn .q { background:var(--fg); color:#fff; padding:.5rem .7rem; border-radius:8px 8px 2px 8px; margin-left:2rem; white-space:pre-wrap; font-size:13.5px; }
+  .turn .a { background:#fff; border:1px solid var(--line); padding:.4rem .8rem; border-radius:8px 8px 8px 2px; margin-top:.4rem; }
+  .turn .tools { display:flex; gap:.3rem; margin-top:.3rem; } .turn .tools button { font-size:11.5px; padding:.1rem .45rem; }
+  .turn small { color:var(--muted); font-size:11px; }
+  .ask textarea { width:100%; min-height:5rem; }
+  .badge { font-size:10.5px; padding:0 .3rem; border-radius:3px; background:var(--soft); color:var(--muted); margin-left:.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <b id="site">편집기</b>
+  <nav class="modes"><button id="m-scout">글감</button><button id="m-study">공부방</button><button id="m-write" class="on">글쓰기</button></nav>
+  <span id="status">불러오는 중…</span>
+  <button id="gbbtn" hidden>방명록</button>
+  <button id="publish" class="primary" title="저장된 글을 GitHub에 올립니다. 1~2분 뒤 사이트에 반영됩니다.">발행</button>
+</header>
+
+<aside>
+  <div class="tools"><input id="filter" placeholder="글 찾기"><button id="new">새 글</button></div>
+  <div id="list"></div>
+</aside>
+
+<main>
+  <div class="bar">
+    <span class="path" id="path">왼쪽에서 글을 고르거나 새 글을 만드세요</span>
+    <label class="draft"><input type="checkbox" id="draft"> 초안</label>
+    <button id="photo" disabled>사진 넣기</button>
+    <button id="save" disabled>저장 <small>Ctrl+S</small></button>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+  </div>
+  <textarea id="text" disabled spellcheck="false" placeholder="여기에 마크다운으로 씁니다. 사진은 끌어다 놓으면 들어갑니다."></textarea>
+</main>
+
+<section class="preview">
+  <div class="bar"><span class="path" id="purl">미리보기</span><button id="open">새 창</button></div>
+  <iframe id="frame" title="미리보기"></iframe>
+</section>
+
+<div id="scout">
+  <div class="col side">
+    <button class="primary" id="srun">글감 찾기</button>
+    <input id="stopic" placeholder="주제 (비우면 최근 IP 판례·뉴스)">
+    <small id="sjob">이 컴퓨터의 Claude가 글감 스킬대로 원문을 열어 확인하고 후보를 저장합니다. 몇 분 걸립니다.</small>
+    <details><summary style="font-size:12.5px;cursor:pointer">다른 곳에서 찾은 결과 붙여 넣기</summary>
+      <textarea id="simport" rows="5" placeholder="글감 스킬 결과 JSON을 붙여 넣으세요" style="margin-top:.4rem"></textarea>
+      <button id="simportbtn" style="margin-top:.3rem">가져오기</button>
+    </details>
+    <ul id="rounds"></ul>
+  </div>
+  <div class="col"><div id="cands"><p class="empty" style="margin-top:30vh">아직 글감이 없습니다.<br><small>왼쪽 "글감 찾기"를 누르세요.</small></p></div></div>
+</div>
+
+<div id="study">
+  <div class="col">
+    <div class="tools" style="padding:.6rem;display:flex;gap:.4rem;border-bottom:1px solid var(--line)">
+      <select id="sfilter" style="flex:1"><option value="">전체</option><option>공부 중</option><option>글감</option><option>글로 씀</option></select>
+      <button id="snew">새 카드</button>
+    </div>
+    <ul id="slist" style="list-style:none;margin:0;padding:.3rem 0"></ul>
+  </div>
+  <div class="col" id="smid"><div class="tabs" id="stabs" hidden><button data-t="card" class="on">판례요강</button><button data-t="src">원문</button><button data-t="know">관련 지식</button>
+      <span class="sp"></span><button id="ai-source" title="PC의 Claude가 판결문 원문을 찾아 내려받고 판례요강을 정리합니다">원문 가져오기</button><button id="ai-brief" title="조문·선례·심사기준·해외 비교까지 모은 자료집을 만듭니다">관련 지식 모으기</button></div>
+    <div class="jobbox" id="sjobbox" hidden></div>
+    <div class="pane" id="p-src" hidden></div>
+    <div class="pane md" id="p-know" hidden></div>
+    <div class="card" id="scard"><p class="empty" style="margin-top:30vh">왼쪽에서 카드를 고르거나 새 카드를 만드세요.<br><small>판례·뉴스를 판례요강처럼 정리하고, 내 코멘트를 쌓아 두는 곳입니다.<br>공부방은 내 컴퓨터에만 저장되고 사이트·GitHub에 올라가지 않습니다.</small></p></div></div>
+  <div class="col" id="sright"><div class="tabs" id="rtabs" hidden><button data-r="chat" class="on">Claude에게 묻기</button><button data-r="mine">내 코멘트</button></div>
+    <div class="chat" id="schat" hidden>
+      <div id="chatlog"></div>
+      <div class="ask"><textarea id="qnew" placeholder="궁금한 것을 물어보세요. 예: 이 판결이 기존 대법원 판례와 다른 점은? 심사기준과 충돌하나? (Ctrl+Enter)"></textarea>
+      <div style="display:flex;gap:.4rem;margin-top:.4rem"><button class="primary" id="qsend">묻기</button><small id="qmodel" style="color:var(--muted);align-self:center"></small></div></div>
+    </div>
+    <div class="comments" id="scomments" hidden>
+    <h3>내 코멘트</h3>
+    <ul id="clist"></ul>
+    <textarea id="cnew" placeholder="읽다가 든 생각, 실무에서 겪은 일, 의문점… (Ctrl+Enter로 남기기)"></textarea>
+    <button id="cadd" style="margin-top:.4rem">코멘트 남기기</button>
+
+  </div>
+    <div class="actions" id="sactions" hidden style="margin:0 1rem 1rem">
+      <button class="primary" id="ai-draft">Claude가 초안 쓰기</button>
+      <p>원문·관련 지식·내 코멘트로 판례 노트 초안을 씁니다. 내가 남긴 코멘트가 "실무에서는"의 중심이 됩니다.</p>
+      <button id="tonote">빈 틀로 글 쓰기</button>
+      <p>판시사항 → 쟁점, 판결요지 → 판단, 내 코멘트 → 실무에서는 으로 옮기기만 합니다.</p>
+      <p id="snote"></p>
+    </div></div>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="newform">
+    <b>새 글</b>
+    <label>칸</label><select id="nkind"></select>
+    <label>제목</label><input id="ntitle" required placeholder="예: 출원 중인 상표를 먼저 써도 되나요?">
+    <label>주소에 쓸 영문 이름 (선택)</label><input id="nslug" placeholder="예: use-before-registration">
+    <div class="row"><button value="cancel" formnovalidate>취소</button><button class="primary" value="ok">만들기</button></div>
+  </form>
+</dialog>
+
+<dialog id="pub">
+  <b>발행</b>
+  <p id="pubinfo"></p>
+  <label>기록 메모</label><input id="pubmsg" style="width:100%;padding:.35rem .5rem;border:1px solid var(--line);border-radius:4px">
+  <pre class="log" id="publog" hidden></pre>
+  <div class="row" style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem"><button id="pubclose">닫기</button><button class="primary" id="pubgo">올리기</button></div>
+</dialog>
+
+<dialog id="gb" style="width:min(44rem,92vw)">
+  <div style="display:flex;gap:.4rem;align-items:center;margin-bottom:.6rem"><b style="margin-right:auto;white-space:nowrap">방명록</b>
+    <select id="gbstatus" style="width:auto"><option value="pending">대기</option><option value="approved">공개 중</option><option value="hidden">숨김</option><option value="all">전체</option></select>
+    <button id="gbclose" style="white-space:nowrap">닫기</button></div>
+  <p style="color:var(--muted);font-size:12.5px;margin:0 0 .6rem">SNS 링크는 여기서만 보입니다. 열어 보고 괜찮은 사람이면 공개하세요.</p>
+  <ul id="gblist" style="list-style:none;padding:0;margin:0;max-height:60vh;overflow:auto"></ul>
+</dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const api = async (url, opt = {}) => { const r = await fetch(url, opt); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j; };
+let cfg, posts = [], cur = null, dirty = false, timer = null;
+const kindName = (k) => (cfg.kinds.find((x) => x.key === k) || { name: k }).name;
+const say = (t) => { $("#status").textContent = t; };
+
+async function load() {
+  cfg = await api("/api/config");
+  $("#site").textContent = cfg.title + " 편집기";
+  $("#nkind").innerHTML = cfg.kinds.map((k) => `<option value="${k.key}">${k.name}</option>`).join("");
+  await refresh();
+  const last = localStorage.getItem("last"); if (last && posts.some((p) => p.path === last)) open(last);
+  status();
+}
+async function refresh() {
+  posts = await api("/api/posts");
+  const q = $("#filter").value.trim().toLowerCase();
+  const groups = {};
+  for (const p of posts) if (!q || p.title.toLowerCase().includes(q)) (groups[p.kind] ||= []).push(p);
+  $("#list").innerHTML = cfg.kinds.filter((k) => groups[k.key]).map((k) => `<h3>${k.name}</h3><ul>` +
+    groups[k.key].map((p) => `<li><a href="#" data-p="${p.path}" class="${cur && cur.path === p.path ? "on" : ""}">${esc(p.title)}${p.draft ? '<span class="tag">초안</span>' : ""}<small>${p.date}</small></a></li>`).join("") + "</ul>").join("");
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function open(p) {
+  if (dirty && !confirm("저장하지 않은 내용이 있습니다. 버리고 열까요?")) return;
+  const { text } = await api("/api/file?path=" + encodeURIComponent(p));
+  cur = posts.find((x) => x.path === p); localStorage.setItem("last", p);
+  $("#text").value = text; $("#text").disabled = false; $("#save").disabled = $("#photo").disabled = false;
+  $("#path").textContent = p; syncDraft(); dirty = false; show(cur.url); refresh();
+}
+function show(url) {
+  const full = `http://localhost:${cfg.previewPort}${url}`;
+  $("#purl").textContent = full; $("#frame").src = full;
+}
+async function save() {
+  if (!cur) return;
+  clearTimeout(timer);
+  const r = await api("/api/file?path=" + encodeURIComponent(cur.path), { method: "PUT", body: $("#text").value });
+  dirty = false; say("저장했습니다 " + new Date().toLocaleTimeString("ko-KR"));
+  if (r.url !== cur.url) { cur.url = r.url; show(r.url); } else setTimeout(() => { try { $("#frame").contentWindow.location.reload(); } catch {} }, 900);
+  refresh(); status();
+}
+// 머리말의 draft: true 를 체크박스와 맞춥니다.
+function syncDraft() { $("#draft").checked = /^draft:\s*true\s*$/m.test(fm()); }
+const fm = () => ($("#text").value.match(/^---\r?\n[\s\S]*?\r?\n---/) || [""])[0];
+$("#draft").onchange = () => {
+  const t = $("#text").value, head = fm(); if (!head) return;
+  let h = head.replace(/^draft:.*\r?\n/m, "");
+  if ($("#draft").checked) h = h.replace(/\r?\n---$/, "\ndraft: true\n---");
+  $("#text").value = h + t.slice(head.length); changed();
+};
+function changed() { dirty = true; say("고치는 중…"); clearTimeout(timer); timer = setTimeout(save, 2000); syncDraft(); }
+$("#text").addEventListener("input", changed);
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } });
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+$("#list").onclick = (e) => { const a = e.target.closest("a[data-p]"); if (a) { e.preventDefault(); open(a.dataset.p); } };
+$("#filter").oninput = refresh;
+$("#save").onclick = save;
+$("#open").onclick = () => window.open($("#purl").textContent, "_blank");
+
+// 사진: 버튼으로 고르거나 편집 창에 끌어다 놓기
+async function upload(files) {
+  for (const f of files) {
+    say(`사진 올리는 중… ${f.name}`);
+    try {
+      const { markdown } = await api(`/api/upload?path=${encodeURIComponent(cur.path)}&name=${encodeURIComponent(f.name)}`, { method: "POST", body: f });
+      const ta = $("#text"), i = ta.selectionStart;
+      ta.value = ta.value.slice(0, i) + `\n\n${markdown}\n\n` + ta.value.slice(i); changed();
+    } catch (e) { alert(e.message); }
+  }
+}
+$("#photo").onclick = () => $("#file").click();
+$("#file").onchange = () => { upload([...$("#file").files]); $("#file").value = ""; };
+const ta = $("#text");
+ta.addEventListener("dragover", (e) => { if (cur) { e.preventDefault(); ta.classList.add("drop"); } });
+ta.addEventListener("dragleave", () => ta.classList.remove("drop"));
+ta.addEventListener("drop", (e) => { ta.classList.remove("drop"); const fs = [...e.dataTransfer.files].filter((f) => f.type.startsWith("image/")); if (fs.length) { e.preventDefault(); upload(fs); } });
+
+// 새 글
+$("#new").onclick = () => { $("#ntitle").value = ""; $("#nslug").value = ""; $("#dlg").showModal(); };
+$("#dlg").addEventListener("close", async () => {
+  if ($("#dlg").returnValue !== "ok") return;
+  try {
+    const r = await api("/api/new", { method: "POST", body: JSON.stringify({ kind: $("#nkind").value, title: $("#ntitle").value, slug: $("#nslug").value }) });
+    await refresh(); dirty = false; open(r.path);
+  } catch (e) { alert(e.message); }
+});
+
+// 발행
+async function status() {
+  try { const s = await api("/api/status"); $("#publish").textContent = s.changes.length ? `발행 (${s.changes.length})` : "발행"; $("#publish").dataset.branch = s.branch; return s; } catch { return null; }
+}
+$("#publish").onclick = async () => {
+  if (dirty) await save();
+  const s = await status();
+  $("#publog").hidden = true; $("#pubgo").disabled = false;
+  $("#pubinfo").textContent = s && s.changes.length ? `바뀐 파일 ${s.changes.length}개를 올립니다. 초안 표시가 있는 글은 사이트에 나오지 않습니다.` : "올릴 변경이 없습니다.";
+  $("#pubmsg").value = cur ? `${cur.title} 고침` : "글 업데이트";
+  $("#pub").showModal();
+};
+$("#pubclose").onclick = () => $("#pub").close();
+$("#pubgo").onclick = async () => {
+  $("#pubgo").disabled = true; $("#publog").hidden = false; $("#publog").textContent = "올리는 중…";
+  try {
+    const r = await api("/api/publish", { method: "POST", body: JSON.stringify({ message: $("#pubmsg").value }) });
+    $("#publog").textContent = r.steps.map((s) => `${s.step}: ${s.ok ? "완료" : "건너뜀"}\n${s.out}`).join("\n\n") + "\n\n올렸습니다. 1~2분 뒤 사이트에 반영됩니다.";
+    status();
+  } catch (e) { $("#publog").textContent = "실패: " + e.message; $("#pubgo").disabled = false; }
+};
+// 방명록 관리
+const snsLabel = (url) => { try { const u = new URL(url), h = u.hostname.replace(/^www\./, ""), id = u.pathname.replace(/^\/(in\/)?@?/, "");
+  return ({ "instagram.com": "Instagram", "threads.net": "Threads", "threads.com": "Threads", "x.com": "X", "twitter.com": "X", "linkedin.com": "LinkedIn" }[h] || h) + " @" + id; } catch { return url; } };
+async function gbLoad() {
+  const rows = await api("/api/guestbook?status=" + $("#gbstatus").value);
+  $("#gblist").innerHTML = rows.length ? rows.map((e) => `<li style="padding:.7rem 0;border-bottom:1px solid var(--line)">
+    <div style="white-space:pre-wrap">${esc(e.message)}</div>
+    <div style="font-size:12.5px;color:var(--muted);margin:.3rem 0">${esc(e.name)} · ${e.created_at.slice(0, 16).replace("T", " ")} · <a href="${esc(e.social)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--fg)">${esc(snsLabel(e.social))} ↗</a> · ${{ pending: "대기", approved: "공개 중", hidden: "숨김" }[e.status]}</div>
+    <button data-id="${e.id}" data-s="approved">공개</button> <button data-id="${e.id}" data-s="hidden">숨기기</button> <button data-id="${e.id}" data-del="1">삭제</button></li>`).join("")
+    : '<li style="color:var(--muted)">없습니다.</li>';
+  if ($("#gbstatus").value === "pending") $("#gbbtn").textContent = rows.length ? `방명록 (${rows.length})` : "방명록";
+}
+$("#gbbtn").onclick = async () => { $("#gb").showModal(); try { await gbLoad(); } catch (e) { $("#gblist").innerHTML = `<li>${esc(e.message)}</li>`; } };
+$("#gbclose").onclick = () => $("#gb").close();
+$("#gbstatus").onchange = gbLoad;
+$("#gblist").onclick = async (e) => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  if (b.dataset.del && !confirm("이 글을 완전히 지울까요? 되돌릴 수 없습니다.")) return;
+  await api("/api/guestbook/" + b.dataset.id, b.dataset.del ? { method: "DELETE" } : { method: "POST", body: JSON.stringify({ status: b.dataset.s }) });
+  gbLoad();
+};
+// ───────── 공부방 ─────────
+// 카드 한 장 = study/ 폴더의 마크다운 파일 하나. 머리말(사건 정보) + 요강 칸(## 제목) + 내 코멘트.
+const SECTIONS = {
+  case: [["holding", "판시사항"], ["summary", "판결요지"], ["statutes", "참조조문"], ["precedents", "참조판례"], ["facts", "사실관계"]],
+  news: [["holding", "무슨 일인가"], ["summary", "핵심 내용"], ["statutes", "관련 법조문"], ["precedents", "관련 판례·사건"], ["facts", "배경"]]
+};
+const FIELDS = ["title", "kind", "court", "caseNo", "decided", "sourceUrl", "status", "wiki", "created", "note"];
+let scur = null, scard = null, stimer = null;
+const nowKst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+
+function parseCard(text) {
+  const c = { kind: "case", status: "공부 중", wiki: "", comments: [], sec: {} };
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (m) for (const line of m[1].split(/\r?\n/)) { const k = line.match(/^(\w+):\s*(.*)$/); if (k) c[k[1]] = k[2].replace(/^"(.*)"$/, "$1").replace(/^\[(.*)\]$/, "$1"); }
+  const body = m ? text.slice(m[0].length) : text;
+  for (const part of body.split(/^## /m).slice(1)) {
+    const nl = part.indexOf("\n"), head = part.slice(0, nl).trim(), val = part.slice(nl + 1).trim();
+    if (head === "내 코멘트") c.comments = val.split(/\n(?=- \d{4}-\d{2}-\d{2} \d{2}:\d{2} \| )/).filter(Boolean).map((l) => { const x = l.match(/^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \| ([\s\S]*)$/); return x ? { at: x[1], text: x[2].replace(/\n  /g, "\n") } : null; }).filter(Boolean);
+    else { const all = [...SECTIONS.case, ...SECTIONS.news]; const f = all.find(([, label]) => label === head); if (f) c.sec[f[0]] = val; }
+  }
+  return c;
+}
+function cardText(c) {
+  const q = (v) => (/[:#\[\]"]/.test(v || "") ? JSON.stringify(v) : v || "");
+  const head = FIELDS.map((k) => k === "wiki" ? `wiki: [${c.wiki || ""}]` : `${k}: ${k === "title" ? JSON.stringify(c.title || "") : q(c[k])}`).join("\n");
+  const secs = SECTIONS[c.kind === "news" ? "news" : "case"].map(([k, label]) => `## ${label}\n\n${(c.sec[k] || "").trim()}\n`).join("\n");
+  const com = c.comments.map((x) => `- ${x.at} | ${x.text.replace(/\n/g, "\n  ")}`).join("\n");
+  return `---\n${head}\n---\n\n${secs}\n## 내 코멘트\n\n${com}\n`;
+}
+async function sRefresh() {
+  const items = await api("/api/study"), f = $("#sfilter").value;
+  $("#slist").innerHTML = items.filter((x) => !f || x.status === f).map((x) => `<li><a href="#" data-s="${x.path}" class="${scur === x.path ? "on" : ""}" style="display:block;padding:.4rem .8rem;color:inherit;text-decoration:none;${scur === x.path ? "background:var(--soft);font-weight:700" : ""}">${esc(x.title || "(제목 없음)")}<span class="badge">${esc(x.status)}</span><small style="display:block;color:var(--muted);font-size:11.5px">${esc(x.caseNo || (x.kind === "news" ? "뉴스" : ""))} ${esc(x.date)}</small></a></li>`).join("") || '<li style="padding:.8rem;color:var(--muted)">카드가 없습니다.</li>';
+}
+async function sOpen(p) {
+  const { text } = await api("/api/study/file?path=" + encodeURIComponent(p));
+  scur = p; scard = parseCard(text); sRender(); sRefresh(); localStorage.setItem("lastStudy", p); sExtra().catch((e) => say("오류: " + e.message));
+}
+function sRender() {
+  const c = scard, news = c.kind === "news";
+  const opt = (v, list) => list.map((o) => `<option${o === v ? " selected" : ""}>${o}</option>`).join("");
+  const wikiOpts = posts.filter((p) => p.kind === "wiki").map((p) => `<option value="${p.path.replace(/^.*\//, "").replace(/\.md$/, "")}">${esc(p.title)}</option>`).join("");
+  $("#scard").innerHTML = `
+    <input class="title" data-f="title" value="${esc(c.title || "")}" placeholder="${news ? "뉴스 제목 또는 한 줄 요약" : "사건 이름 (예: ○○ 상표 식별력 사건)"}">
+    <div class="grid2">
+      <div><label>종류</label><select data-f="kind"><option value="case"${!news ? " selected" : ""}>판례·심결</option><option value="news"${news ? " selected" : ""}>뉴스·사례</option></select></div>
+      <div><label>상태</label><select data-f="status">${opt(c.status, ["공부 중", "글감", "글로 씀"])}</select></div>
+      <div><label>${news ? "매체" : "법원·기관"}</label><input data-f="court" value="${esc(c.court || "")}" placeholder="${news ? "예: 특허청 보도자료" : "예: 대법원, 특허법원, 특허심판원"}"></div>
+      <div><label>${news ? "기사·자료 날짜" : "사건번호"}</label><input data-f="${news ? "decided" : "caseNo"}" value="${esc((news ? c.decided : c.caseNo) || "")}" placeholder="${news ? "2026-12-03" : "예: 2025후0000"}"></div>
+      ${news ? "" : `<div><label>선고일</label><input data-f="decided" value="${esc(c.decided || "")}" placeholder="2026-11-30"></div>`}
+      <div><label>원문 주소</label><input data-f="sourceUrl" value="${esc(c.sourceUrl || "")}" placeholder="https://"></div>
+    </div>
+    <label>관련 위키 항목 <small>(쉼표로 여러 개)</small></label>
+    <input data-f="wiki" value="${esc(c.wiki || "")}" list="wikilist" placeholder="예: trademark-distinctiveness"><datalist id="wikilist">${wikiOpts}</datalist>
+    ${SECTIONS[news ? "news" : "case"].map(([k, label]) => `<label class="sec">${label}</label><textarea data-s="${k}" rows="${k === "summary" ? 7 : 4}">${esc(c.sec[k] || "")}</textarea>`).join("")}
+    <p id="srclink" style="margin-top:1rem"${c.sourceUrl ? "" : " hidden"}><a href="${esc(c.sourceUrl || "")}" target="_blank" rel="noopener">원문 열기 ↗</a></p>`;
+  $("#scomments").hidden = $("#rtabs .on")?.dataset.r !== "mine";
+  $("#clist").innerHTML = c.comments.map((x, i) => `<li>${esc(x.text)}<small>${x.at}<button data-del="${i}">지우기</button></small></li>`).join("") || '<li style="border:0;color:var(--muted);padding-left:0">아직 코멘트가 없습니다.</li>';
+  $("#snote").innerHTML = c.note ? `이 카드로 만든 글: <a href="#" id="gonote">${esc(c.note)}</a>` : "";
+}
+function sChanged() { clearTimeout(stimer); say("공부 카드 고치는 중…"); stimer = setTimeout(sSave, 1200); }
+async function sSave() { if (!scur) return; clearTimeout(stimer); await api("/api/study/file?path=" + encodeURIComponent(scur), { method: "PUT", body: cardText(scard) }); say("공부 카드 저장 " + new Date().toLocaleTimeString("ko-KR")); sRefresh(); }
+$("#scard").addEventListener("input", (e) => {
+  const t = e.target; if (!scard) return;
+  if (t.dataset.f) scard[t.dataset.f] = t.value; else if (t.dataset.s) scard.sec[t.dataset.s] = t.value;
+  if (t.dataset.f === "kind") { sRender(); }
+  sChanged();
+});
+$("#scard").addEventListener("change", (e) => {
+  if (e.target.dataset.f !== "sourceUrl") return;
+  const v = e.target.value.trim(), box = $("#srclink");
+  box.hidden = !/^https?:\/\//.test(v); box.querySelector("a").href = v;
+});
+$("#slist").onclick = (e) => { const a = e.target.closest("a[data-s]"); if (a) { e.preventDefault(); sSave().finally(() => sOpen(a.dataset.s)); } };
+$("#sfilter").onchange = sRefresh;
+$("#snew").onclick = async () => {
+  const kind = confirm("판례·심결 카드를 만들까요?\n(취소를 누르면 뉴스·사례 카드)") ? "case" : "news";
+  const c = { title: "", kind, status: "공부 중", wiki: "", created: nowKst().slice(0, 10), comments: [], sec: {} };
+  const r = await api("/api/study/new", { method: "POST", body: JSON.stringify({ content: cardText(c) }) });
+  await sOpen(r.path); $("#scard input.title").focus();
+};
+function addComment() {
+  const t = $("#cnew").value.trim(); if (!t || !scard) return;
+  scard.comments.push({ at: nowKst(), text: t }); $("#cnew").value = ""; sRender(); sSave();
+}
+$("#cadd").onclick = addComment;
+$("#cnew").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") addComment(); });
+$("#clist").onclick = (e) => { const b = e.target.closest("button[data-del]"); if (b && confirm("이 코멘트를 지울까요?")) { scard.comments.splice(Number(b.dataset.del), 1); sRender(); sSave(); } };
+$("#sactions").addEventListener("click", (e) => { if (e.target.id === "gonote") { e.preventDefault(); setMode("write"); open(scard.note); } });
+
+
+// ── 공부방 + Claude
+const mdInline = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+  .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/(^|[\s(])(https?:\/\/[^\s)<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+function md(src) {
+  const out = []; let list = null, para = [], table = [];
+  const flush = () => { if (para.length) out.push(`<p>${mdInline(para.join(" "))}</p>`); para = []; if (list) { out.push(`</${list}>`); list = null; }
+    if (table.length) { out.push("<table>" + table.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r)).map((r) => "<tr>" + r.replace(/^\||\|$/g, "").split("|").map((c) => `<td>${mdInline(c.trim())}</td>`).join("") + "</tr>").join("") + "</table>"); table = []; } };
+  for (const line of String(src || "").split(/\r?\n/)) {
+    let m;
+    if (/^\s*$/.test(line)) { flush(); continue; }
+    if (/^\s*\|/.test(line)) { if (para.length || list) flush(); table.push(line.trim()); continue; }
+    if ((m = line.match(/^(#{1,4})\s+(.*)/))) { flush(); out.push(`<h${Math.min(m[1].length + 1, 4)}>${mdInline(m[2])}</h${Math.min(m[1].length + 1, 4)}>`); continue; }
+    if ((m = line.match(/^>\s?(.*)/))) { flush(); out.push(`<blockquote>${mdInline(m[1])}</blockquote>`); continue; }
+    if ((m = line.match(/^\s*([-*]|\d+\.)\s+(.*)/))) { if (para.length) { out.push(`<p>${mdInline(para.join(" "))}</p>`); para = []; } const t = /\d/.test(m[1]) ? "ol" : "ul";
+      if (list !== t) { if (list) out.push(`</${list}>`); out.push(`<${t}>`); list = t; } out.push(`<li>${mdInline(m[2])}</li>`); continue; }
+    if (list) { out.push(`</${list}>`); list = null; }
+    para.push(line.trim());
+  }
+  flush(); return out.join("");
+}
+let sx = null, sjob = null, spollT = null, stab = "card";
+const ACTION_LABEL = { source: "원문 가져오는 중", brief: "관련 지식 모으는 중", ask: "답을 찾는 중", draft: "초안 쓰는 중" };
+async function sExtra() {
+  if (!scur) return;
+  sx = await api("/api/study/extra?path=" + encodeURIComponent(scur));
+  $("#stabs").hidden = false; $("#rtabs").hidden = false; $("#sactions").hidden = false;
+  $("#qmodel").textContent = "PC의 Claude (" + sx.model + ")";
+  const tb = $("#stabs"); tb.querySelector('[data-t="src"]').textContent = "원문" + (sx.pdf || sx.text ? " ●" : ""); tb.querySelector('[data-t="know"]').textContent = "관련 지식" + (sx.knowledge ? " ●" : "");
+  // 원문
+  $("#p-src").innerHTML = (sx.pdf ? `<p><a href="/api/study/pdf?path=${encodeURIComponent(scur)}" target="_blank">원문 PDF 열기 ↗</a></p>` : "") +
+    (sx.digest && sx.digest.pdf === false ? `<p style="color:#b00">원문을 못 구했습니다: ${esc(sx.digest.reason || "")}</p>` : "") +
+    (sx.digest?.key_pages?.length ? `<h3 style="font-size:13px">핵심 쪽</h3><ul style="font-size:13.5px">${sx.digest.key_pages.map((k) => `<li>[p.${esc(k.page)}] ${esc(k.point)}</li>`).join("")}</ul>` : "") +
+    (sx.text ? `<pre>${esc(sx.text)}</pre>` : `<p class="empty" style="margin-top:20vh">아직 원문이 없습니다.<br><small>위의 "원문 가져오기"를 누르면 PC의 Claude가 판결문을 찾아 내려받습니다.</small></p>`);
+  $("#p-know").innerHTML = sx.knowledge ? md(sx.knowledge) : `<p class="empty" style="margin-top:20vh">아직 관련 지식이 없습니다.<br><small>"관련 지식 모으기"를 누르면 조문·선례·심사기준·해외 비교를 모읍니다.<br>오른쪽에서 물어본 답도 여기에 쌓을 수 있습니다.</small></p>`;
+  // 요강 제안
+  const dg = sx.digest, banner = $("#digestbar");
+  if (banner) banner.remove();
+  const fillable = dg && ["holding", "summary", "statutes", "precedents", "facts"].some((k) => dg[k] && !(scard.sec[k] || "").trim());
+  if (fillable && dg.pdf !== false) {
+    const b = document.createElement("div"); b.id = "digestbar"; b.className = "jobbox"; b.style.margin = "0 0 1rem";
+    b.innerHTML = `Claude가 원문으로 정리한 판례요강이 있습니다. <button data-dg="fill">빈 칸만 채우기</button> <button data-dg="all">모두 바꾸기</button>`;
+    $("#scard").prepend(b);
+  }
+  // 대화
+  $("#schat").hidden = $("#rtabs .on").dataset.r !== "chat";
+  $("#chatlog").innerHTML = sx.chat.map((t, i) => `<div class="turn"><div class="q">${esc(t.q)}</div><div class="a md">${md(t.a)}</div><div class="tools"><small>${esc(t.at)}</small><button data-keep="${i}">관련 지식에 쌓기</button></div></div>`).join("") ||
+    '<p style="color:var(--muted);font-size:13px">이 카드에 대해 무엇이든 물어보세요. 대화는 카드별로 이어지고, 좋은 답은 "관련 지식"에 쌓아 둘 수 있습니다.</p>';
+  if (sx.job) showJob(sx.job);
+  else $("#sjobbox").hidden = true;
+}
+function showJob(j) {
+  sjob = j; const box = $("#sjobbox"); box.hidden = false;
+  box.innerHTML = j.running
+    ? `<b>${ACTION_LABEL[j.action]}…</b> ${j.seconds}초 <a href="#" id="jobstop">멈추기</a><ol>${j.activity.map((a) => `<li>${esc(a)}</li>`).join("")}</ol>${j.text ? `<div class="live md">${md(j.text)}</div>` : ""}`
+    : j.error && !j.result ? `<b>실패했습니다.</b> <a href="#" id="jobclose">닫기</a><div class="live">${esc(j.error)}</div>`
+    : `<b>끝났습니다.</b> <a href="#" id="jobclose">닫기</a>${j.action !== "ask" && j.result ? `<div class="live md">${md(j.result)}</div>` : ""}`;
+  clearTimeout(spollT);
+  if (j.running) spollT = setTimeout(async () => { const n = await api("/api/job?id=" + j.id); if (!n.running) { await sExtra(); return showJob(n); } showJob(n); if (j.action === "ask") $("#chatlog").scrollTop = 1e9; }, 2000);
+  else if (j.action === "draft" && !j.shown) { j.shown = true; const m = (j.result || "").match(/NOTE:\s*(src\/notes\/[^\s`]+\.md)/); if (m) { scard.note = m[1]; scard.status = "글로 씀"; sSave(); refresh().then(() => { setMode("write"); open(m[1]); say("Claude가 쓴 초안을 열었습니다. 직접 고친 뒤 발행하세요."); }); } }
+}
+async function aiRun(action, question) {
+  if (!scur) return; await sSave();
+  try { showJob(await api("/api/study/ai", { method: "POST", body: JSON.stringify({ path: scur, action, question }) })); } catch (e) { alert(e.message); }
+}
+$("#ai-source").onclick = () => aiRun("source");
+$("#ai-brief").onclick = () => aiRun("brief");
+$("#ai-draft").onclick = () => { if (!scard?.comments.length && !confirm("아직 내 코멘트가 없습니다. 그래도 초안을 쓸까요? (\"실무에서는\"이 비어 있게 됩니다)")) return; aiRun("draft"); };
+function ask() { const q = $("#qnew").value.trim(); if (!q) return; $("#qnew").value = "";
+  $("#chatlog").insertAdjacentHTML("beforeend", `<div class="turn"><div class="q">${esc(q)}</div></div>`); aiRun("ask", q); }
+$("#qsend").onclick = ask;
+$("#qnew").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") ask(); });
+$("#study").addEventListener("click", async (e) => {
+  const t = e.target;
+  if (t.id === "jobstop") { e.preventDefault(); await api("/api/job/stop?id=" + sjob.id, { method: "POST" }); }
+  if (t.id === "jobclose") { e.preventDefault(); $("#sjobbox").hidden = true; }
+  if (t.dataset.keep !== undefined) { const turn = sx.chat[Number(t.dataset.keep)];
+    await api("/api/study/knowledge", { method: "POST", body: JSON.stringify({ path: scur, title: "물어본 것: " + turn.q.slice(0, 60), text: turn.a }) }); t.textContent = "쌓았습니다"; t.disabled = true; sExtra(); }
+  if (t.dataset.dg) { const dg = sx.digest, all = t.dataset.dg === "all";
+    for (const k of ["holding", "summary", "statutes", "precedents", "facts"]) if (dg[k] && (all || !(scard.sec[k] || "").trim())) scard.sec[k] = String(dg[k]);
+    for (const k of ["court", "caseNo", "decided"]) if (dg[k] && (all || !scard[k])) scard[k] = dg[k];
+    if (dg.source_url && (all || !scard.sourceUrl)) scard.sourceUrl = dg.source_url;
+    sRender(); sSave(); sExtra(); }
+  if (t.dataset.t) { stab = t.dataset.t; for (const b of $("#stabs").querySelectorAll("[data-t]")) b.classList.toggle("on", b === t);
+    $("#scard").hidden = stab !== "card"; $("#p-src").hidden = stab !== "src"; $("#p-know").hidden = stab !== "know"; }
+  if (t.dataset.r) { for (const b of $("#rtabs").querySelectorAll("button")) b.classList.toggle("on", b === t);
+    $("#schat").hidden = t.dataset.r !== "chat"; $("#scomments").hidden = t.dataset.r !== "mine"; }
+});
+// 카드 → 판례 노트 초안
+$("#tonote").onclick = async () => {
+  const c = scard; if (!c) return;
+  if (!c.title) return alert("카드 제목을 먼저 적어 주세요.");
+  if (c.note && !confirm("이미 이 카드로 만든 글이 있습니다. 하나 더 만들까요?")) return;
+  await sSave();
+  const news = c.kind === "news", d = nowKst().slice(0, 10);
+  const first = (c.sec.summary || "").split(/\n/).map((s) => s.trim()).find(Boolean) || "";
+  const y = (v) => JSON.stringify(v || "");
+  const head = news
+    ? `---\ntitle: ${y(c.title)}\nsection: thoughts\ndate: ${d}\ndraft: true\nsummary: ${y(first.slice(0, 140))}\nwiki: [${c.wiki || ""}]\n---\n`
+    : `---\ntitle: ${y(c.title)}\nsection: cases\ndate: ${d}\ndraft: true\ncourt: ${y(c.court)}\ncaseNo: ${y(c.caseNo)}\ndecided: ${c.decided || ""}\nresult: ${y(first.slice(0, 140))}\nsourceUrl: ${c.sourceUrl || ""}\nwiki: [${c.wiki || ""}]\n---\n`;
+  const L = Object.fromEntries(SECTIONS[news ? "news" : "case"]);
+  const quote = c.comments.length ? c.comments.map((x) => "> " + x.text.replace(/\n/g, "\n> ")).join("\n>\n") : "> (여기에 실무에서 왜 중요한지 내 생각을 씁니다)";
+  const body = news
+    ? `${c.sourceUrl ? `[원문](${c.sourceUrl})${c.court ? ` · ${c.court}` : ""}${c.decided ? ` · ${c.decided}` : ""}\n\n` : ""}## ${L.holding}\n\n${c.sec.holding || ""}\n\n## ${L.summary}\n\n${c.sec.summary || ""}\n\n## 내 생각\n\n${quote}\n`
+    : `## 쟁점\n\n${c.sec.holding || ""}\n\n## 판단\n\n${c.sec.summary || ""}\n${c.sec.statutes ? `\n관련 조문: ${c.sec.statutes.replace(/\n+/g, ", ")}\n` : ""}\n## 실무에서는\n\n${quote}\n`;
+  const slug = (c.caseNo || "").replace(/[^0-9a-zA-Z]+/g, "-").toLowerCase().replace(/^-|-$/g, "");
+  const r = await api("/api/new", { method: "POST", body: JSON.stringify({ kind: news ? "thoughts" : "cases", title: c.title, slug: slug ? `case-${slug}` : "", content: head + body }) });
+  c.note = r.path; c.status = "글로 씀"; await sSave(); sRender();
+  await refresh(); setMode("write"); open(r.path);
+};
+
+// ── 글감함
+let scoutData = null, sround = null, spoll = null;
+const STATUS_LABEL = { new: "새 글감", carded: "공부 카드로 보냄", skipped: "넘김", jeongstar: "정스타에서 씀" };
+async function scoutLoad() {
+  scoutData = await api("/api/scout");
+  const j = scoutData.job;
+  $("#srun").disabled = !!j?.running || !scoutData.skill;
+  $("#srun").textContent = j?.running ? "찾는 중…" : "글감 찾기";
+  $("#sjob").innerHTML = !scoutData.skill ? "scout/SKILL.md (글감 스킬)가 없어 찾기를 쓸 수 없습니다. 붙여 넣기는 됩니다."
+    : j?.running ? `찾는 중입니다 (${new Date(j.started).toLocaleTimeString("ko-KR")} 시작). 원문을 여느라 몇 분 걸립니다. <a href="#" id="sstop">멈추기</a>`
+    : j?.ended ? `마지막 찾기: ${new Date(j.ended).toLocaleTimeString("ko-KR")} ${j.code === 0 ? "끝" : "실패"}<br>${esc((j.log || "").trim().split("\n").slice(-3).join(" "))}`
+    : "이 컴퓨터의 Claude가 글감 스킬대로 원문을 열어 확인하고 후보를 저장합니다. 몇 분 걸립니다.";
+  clearTimeout(spoll); if (j?.running) spoll = setTimeout(scoutLoad, 5000);
+  const rs = scoutData.rounds;
+  if (!sround || !rs.some((r) => r.file === sround)) sround = rs[0]?.file || null;
+  $("#rounds").innerHTML = rs.map((r) => { const n = r.candidates.filter((c) => (c.status || "new") === "new").length;
+    return `<li><a href="#" data-r="${esc(r.file)}" class="${r.file === sround ? "on" : ""}">${r.source ? '<span class="badge" style="margin:0 .3rem 0 0">정스타</span>' : ""}${esc(r.date)} <span class="badge">${r.candidates.length}개${n ? ` · 새 ${n}` : ""}</span><small style="display:block;color:var(--muted);font-size:11px">${esc(r.file)}</small></a></li>`; }).join("");
+  scoutRender();
+}
+function scoutRender() {
+  const r = scoutData?.rounds.find((x) => x.file === sround);
+  if (!r) return;
+  const link = (u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, "").slice(0, 60))}</a>`;
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
+  $("#cands").innerHTML = (r.error ? `<p style="color:#b00">${esc(r.error)}</p>` : "") + (r.note ? `<p class="meta" style="font-size:12.5px;color:var(--muted)">${esc(r.note)}</p>` : "") +
+    [...r.candidates].sort((a, b) => (a.rank || 99) - (b.rank || 99)).map((c) => { const st = c.status || "new";
+      return `<div class="cand ${st === "new" ? "" : "done"}" data-id="${esc(c.id)}">
+      <div class="meta">${c.recommended ? '<span class="badge rec">추천</span> ' : ""}${esc(c.rank ? c.rank + "순위 · " : "")}${esc(c.type || "")} · ${esc(c.id || "")} <span class="badge">${STATUS_LABEL[st] || esc(st)}</span>${c.used ? ' <span class="badge">정스타에서 씀</span>' : ""}</div>
+      <h3>${esc(c.title || "(제목 없음)")}</h3>
+      ${c.hook ? `<p class="hook">${esc(c.hook)}</p>` : ""}
+      <dl>${row("사건", [c.court, c.case_no].filter(Boolean).join(" "))}${row("날짜", [c.decided && (/선고|결정|심결/.test(c.decided) ? c.decided : "선고 " + c.decided), c.event_date && "발생·게시 " + c.event_date, c.checked_at && "확인 " + c.checked_at].filter(Boolean).join(" · "))}${row("절차", c.procedure)}${row("판단", c.summary)}${row("실무 질문", c.practical_point)}${row("원문 쪽", [c.pdf, c.pages].filter(Boolean).join(" · "))}${row("미확인", c.uncertainty)}${row("글 구성", c.outline)}${row("이미 씀", c.used)}
+      ${(c.source_urls || []).length ? `<dt>원문</dt><dd>${c.source_urls.map(link).join("<br>")}</dd>` : ""}</dl>
+      <div class="row">${c.card ? `<button data-act="open">공부 카드 열기</button>` : `<button class="primary" data-act="card">공부 카드로 만들기</button>`}${st === "new" ? `<button data-act="skip">넘기기</button>` : st !== "new" && !c.card ? `<button data-act="undo">새 글감으로</button>` : ""}</div>
+    </div>`; }).join("");
+}
+$("#rounds").onclick = (e) => { const a = e.target.closest("a[data-r]"); if (a) { e.preventDefault(); sround = a.dataset.r; scoutLoad(); } };
+$("#scout").addEventListener("click", async (e) => {
+  if (e.target.id === "sstop") { e.preventDefault(); await api("/api/scout/stop", { method: "POST" }); return setTimeout(scoutLoad, 800); }
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const id = b.closest(".cand").dataset.id, r = scoutData.rounds.find((x) => x.file === sround), c = r.candidates.find((x) => x.id === id);
+  const mark = (status, card) => api("/api/scout/mark", { method: "POST", body: JSON.stringify({ file: sround, id, status, card }) });
+  if (b.dataset.act === "skip") { await mark("skipped"); return scoutLoad(); }
+  if (b.dataset.act === "undo") { await mark("new"); return scoutLoad(); }
+  if (b.dataset.act === "open") { setMode("study"); return sOpen(c.card); }
+  // 글감 → 공부 카드 (상태: 글감). 내 코멘트 칸은 비워 둡니다.
+  const news = c.kind ? c.kind === "news" : !c.case_no;
+  const src = (c.source_urls || []).join("\n"), more = [c.hook && "도입: " + c.hook, src && "원문:\n" + src, (c.pdf || c.pages) && "원문 쪽: " + [c.pdf, c.pages].filter(Boolean).join(" · "), c.uncertainty && "미확인: " + c.uncertainty].filter(Boolean).join("\n\n");
+  const card = { title: c.title || "", kind: news ? "news" : "case", court: c.court || "", caseNo: c.case_no || "", decided: c.decided || "", sourceUrl: (c.source_urls || [])[0] || "",
+    status: "글감", wiki: c.wiki || "", created: nowKst().slice(0, 10), comments: [],
+    sec: news ? { holding: c.hook || "", summary: c.summary || "", facts: [c.practical_point && "실무 질문: " + c.practical_point, more].filter(Boolean).join("\n\n") }
+              : { holding: c.practical_point || "", summary: c.summary || "", facts: [c.procedure && "절차: " + c.procedure, more].filter(Boolean).join("\n\n") } };
+  const res = await api("/api/study/new", { method: "POST", body: JSON.stringify({ content: cardText(card) }) });
+  await mark("carded", res.path); setMode("study"); await sOpen(res.path);
+  say("글감을 공부 카드로 옮겼습니다. 판결문을 읽으며 판시사항·판결요지를 다듬고 코멘트를 남기세요.");
+});
+$("#srun").onclick = async () => { try { await api("/api/scout/run", { method: "POST", body: JSON.stringify({ topic: $("#stopic").value.trim() }) }); } catch (e) { alert(e.message); } scoutLoad(); };
+$("#simportbtn").onclick = async () => { try { const r = await api("/api/scout/import", { method: "POST", body: JSON.stringify({ text: $("#simport").value }) }); $("#simport").value = ""; sround = r.file; scoutLoad(); say(`글감 ${r.count}개를 가져왔습니다.`); } catch (e) { alert("가져오기 실패: " + e.message); } };
+
+// 글감 ↔ 공부방 ↔ 글쓰기
+function setMode(m) {
+  document.body.classList.toggle("study", m === "study"); document.body.classList.toggle("scout", m === "scout");
+  for (const k of ["write", "study", "scout"]) $("#m-" + k).classList.toggle("on", m === k);
+  localStorage.setItem("mode", m);
+  if (m === "study") sRefresh().then(() => { const l = localStorage.getItem("lastStudy"); if (l && !scur) sOpen(l).catch(() => {}); });
+  if (m === "scout") scoutLoad().catch((e) => say("오류: " + e.message));
+}
+$("#m-write").onclick = () => { sSave(); setMode("write"); };
+$("#m-study").onclick = () => setMode("study");
+$("#m-scout").onclick = () => { sSave(); setMode("scout"); };
+
+load().then(() => { const m = localStorage.getItem("mode"); if (m === "study" || m === "scout") setMode(m); if (cfg.guestbook) { $("#gbbtn").hidden = false; $("#gbstatus").value = "pending"; gbLoad().catch(() => {}); } }).catch((e) => say("오류: " + e.message));
+</script>
+</body>
+</html>

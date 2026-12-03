@@ -4,8 +4,8 @@ export default {
   title: "정의 석 JUSTICE STONE",          // 사이트 이름 (브라우저 탭·검색 결과)
   titleKo: "정의 석",                      // 맨 위 이름 첫 줄
   titleEn: "JUSTICE STONE",                // 맨 위 이름 둘째 줄
-  tagline: "공부하는 변리사의 지식재산 위키와 기록",
-  description: "변리사 정의석이 특허·상표·디자인 실무를 공부하며 매일 정리하는 지식재산 위키. 책·영화 리뷰, 만들기, 브랜딩 기록을 곁들입니다.",
+  tagline: "지식재산을 공부하며 남기는 위키와 기록",
+  description: "정의석이 특허·상표·디자인을 공부하며 정리하는 지식재산 위키와 기록. 책·영화 리뷰와 만들기 기록을 곁들입니다.",
   url: process.env.SITE_URL || "https://justicestone.kr",
   language: "ko",
   locale: "ko_KR",
@@ -14,15 +14,16 @@ export default {
   author: {
     name: "정의석",
     alternateName: "Jeong Euiseok",
-    jobTitle: "변리사",
-    description: "특허·상표·디자인을 다루는 대한민국 변리사. 실무에서 생긴 질문을 공부해 위키로 남깁니다.",
+    jobTitle: ["변리사", "디자이너"],
+    description: "기계공학을 전공한 변리사이자 디자이너. 만들기와 공부를 좋아하며, 실무에서 만난 질문을 판결과 법령으로 따라가 IP 위키로 남깁니다.",
     url: "/about/",
     // 공신력 있는 프로필 링크(대한변리사회, 사무소, 링크드인 등)를 넣으면 AI·검색엔진이 동일 인물로 묶기 쉬워집니다.
     sameAs: [],
     worksFor: { name: "", url: "" },
     knowsAbout: ["특허", "상표", "디자인", "지식재산권", "상표 출원", "특허 출원"]
   },
-  // 왼쪽 메뉴 (순서대로). 브랜딩·지금은 아래쪽 꼬리말에 있습니다.
+  // 왼쪽 메뉴 (순서대로). 지금은 아래쪽 꼬리말에 있습니다.
+  // jobTitle 은 화면에 쓰지 않고 구조화 데이터(JSON-LD)에만 들어갑니다(소개 글은 2026-12-04 Eugene이 직접 쓴 글).
   menu: [
     { name: "생각", url: "/notes/thoughts/" },
     { name: "리뷰", url: "/notes/reviews/" },
@@ -30,6 +31,12 @@ export default {
     { name: "IP 위키", url: "/wiki/" },
     { name: "소개", url: "/about/" }
   ],
+  // 방명록(소개 페이지). guestbook/ 폴더의 Cloudflare Worker 주소와 Turnstile 사이트 키를 넣으면 열립니다.
+  // SNS 링크는 주인장만 보고, 공개 방명록에는 이름·내용·날짜만 나옵니다.
+  guestbook: {
+    api: process.env.GUESTBOOK_API || "",
+    turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || ""
+  },
   wikiCategories: [
     { key: "trademark", name: "상표" },
     { key: "patent", name: "특허" },
@@ -39,7 +46,8 @@ export default {
   noteSections: [
     { key: "reviews", name: "리뷰", blurb: "책·영화·글에 매긴 별점과 짧은 감상" },
     { key: "making", name: "만들기", blurb: "목공·3D 프린팅 등 만드는 과정" },
-    { key: "branding", name: "브랜딩", blurb: "이 사이트와 이름을 만들어 가는 과정" },
-    { key: "thoughts", name: "생각", blurb: "그 밖의 메모" }
+    { key: "thoughts", name: "생각", blurb: "그 밖의 메모" },
+    { key: "cases", name: "판례 노트", blurb: "새로 나온 판결·심결을 짧게 정리하고 실무에서 왜 중요한지 덧붙입니다" },
+    { key: "questions", name: "받은 질문", blurb: "실무에서 실제로 받은 질문과 답. 개인 정보는 지웠습니다" }
   ]
 };

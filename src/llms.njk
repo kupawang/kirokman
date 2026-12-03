@@ -6,7 +6,7 @@ eleventyExcludeFromCollections: true
 
 > {{ site.description }}
 
-저자: {{ site.author.name }} ({{ site.author.jobTitle }}) — {{ "/about/" | absUrl }}
+저자: {{ site.author.name }} ({{ site.author.jobTitle | join(", ") }}) — {{ "/about/" | absUrl }}
 
 ## 위키
 {% for cat in site.wikiCategories %}{% set items = collections.wiki | byKey("category", cat.key) %}{% if items.length %}

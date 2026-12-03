@@ -1,19 +1,23 @@
 /*
   레이아웃: 한 단, 640px, 링크 목록 중심, 장식 최소 (macwright.com 구조 참고)
-  글씨: 본고딕(Noto Sans KR), 따뜻한 흰 바탕, 넉넉한 줄 간격 (보심 블로그 분위기 참고)
+  글씨: 본고딕(Noto Sans KR), 넉넉한 줄 간격 (보심 블로그 분위기 참고)
+  바탕: 옛날 갱지 같은 회색 종이 질감, 영어는 회색 (2026-12-03 Eugene)
 */
 :root {
-  --bg: #fffefc; --fg: #111; --soft: #333; --muted: #777; --faint: #999; --line: #e6e4df;
+  --bg: #f8f7f4; --fg: #1a1a18; --soft: #34332f; --muted: #77756e; --faint: #9c9991; --line: #e4e2db;
+  --en: #8a877f; /* 영어 번역 */
+  /* 갱지 결: 아주 옅은 섬유 무늬 */
+  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .33 0 0 0 0 .28 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.10'/%3E%3C/svg%3E");
   --font: "Noto Sans KR", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --w: 40rem;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #151514; --fg: #ecebe7; --soft: #cfcdc8; --muted: #9a9893; --faint: #77756f; --line: #2d2c29; }
+  :root { --bg: #1a1a18; --fg: #e8e6e0; --soft: #cfcdc8; --muted: #9a9893; --faint: #77756f; --line: #33322e; --en: #8f8c85; }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--fg);
+body { margin: 0; background: var(--bg) var(--paper); color: var(--fg);
   font: 400 16px/1.6 var(--font); word-break: keep-all; overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased; }
 .wrap { max-width: var(--w); margin: 0 auto; padding: 0 1rem; }
@@ -129,3 +133,59 @@ ul.index li > span:not(.tag) { display: block; color: var(--muted); font-size: .
 .thumbs .thumb, .thumbs picture { display: block; }
 .thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
 @media (max-width: 30rem) { .thumbs { grid-template-columns: repeat(3, 1fr); } }
+
+/* 목록 둘째 줄 (판례 결론·질문) — 보심 목록의 요약 줄처럼 회색 한 줄 */
+ul.rows li.has-line { flex-wrap: wrap; row-gap: 0; padding: .4rem 0; }
+ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; line-height: 1.55; margin-top: .05rem; }
+
+/* 판례 노트: 사건 카드 */
+.case-card { margin: 0 0 2rem; padding: .9rem 1.1rem; background: color-mix(in srgb, var(--line) 45%, transparent); border-radius: 4px; font-size: .9rem; }
+.case-card div { display: flex; gap: 1rem; padding: .15rem 0; }
+.case-card dt { flex: none; width: 2.6rem; color: var(--muted); }
+.case-card dd { margin: 0; }
+.case-card dd a { color: var(--muted); }
+/* 받은 질문: 질문 한 줄 */
+.question { margin: 0 0 1.8rem; font-size: 1.05rem; font-weight: 600; line-height: 1.6; }
+.question span { color: var(--faint); margin-right: .2rem; }
+/* 본문 속 '내 생각' 같은 마무리 문단은 > 인용으로 쓰면 왼쪽 줄로 구분됩니다 */
+.see-wiki { margin-top: 2rem; font-size: .88rem; color: var(--muted); }
+.linked { margin-top: 3rem; }
+.linked h2 { font-size: .9rem; font-weight: 800; margin: 0 0 .4rem; }
+
+
+/* 방명록 (소개 페이지) */
+.guestbook { margin-top: 3.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.guestbook h2 { margin-top: 0; }
+.gb-note, .gb-why { color: var(--muted); font-size: .85rem; }
+.gb-list { list-style: none; padding: 0; margin: 1.2rem 0 2rem; }
+.gb-list li { padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.gb-list li p { margin: 0 0 .25rem; line-height: 1.7; }
+.gb-list li span { color: var(--muted); font-size: .8rem; }
+.gb-list .gb-empty { color: var(--muted); border: 0; }
+.gb-form { display: grid; gap: .8rem; }
+.gb-form label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 500; }
+.gb-form label small { color: var(--faint); font-weight: 400; margin-left: .3rem; }
+.gb-form input, .gb-form textarea { font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--fg); }
+.gb-form textarea { resize: vertical; line-height: 1.6; }
+.gb-form .gb-why { margin: -.3rem 0 0; }
+.gb-form button { justify-self: start; font: inherit; font-weight: 700; padding: .5rem 1.2rem; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); border-radius: 4px; cursor: pointer; }
+.gb-form button:disabled { opacity: .5; }
+.gb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.gb-msg { margin: 0; font-size: .88rem; color: var(--soft); min-height: 1.4em; }
+.gb-social { display: grid; gap: .3rem; font-size: .9rem; font-weight: 500; }
+.gb-social small { color: var(--faint); font-weight: 400; margin-left: .3rem; }
+.gb-row { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.gb-row select { font: inherit; border: 0; border-right: 1px solid var(--line); padding: .55rem .6rem; background: transparent; color: var(--fg); }
+.gb-row .gb-at { color: var(--faint); padding-left: .6rem; }
+.gb-row input { flex: 1; min-width: 0; border: 0 !important; padding-left: .2rem !important; }
+.gb-row input:focus { outline: none; }
+.gb-row:focus-within { border-color: var(--muted); }
+
+/* 한글 글 아래 영어 번역 (회색) */
+.en { color: var(--en); }
+.bilingual { margin-top: 1.4rem; }
+.bilingual p { margin: 0 0 1rem; line-height: 1.75; }
+.bilingual .en { margin-top: 2rem; font-size: .97em; line-height: 1.7; }
+.bilingual .en p { margin: 0 0 1rem; }
+.about-head h1 { margin-bottom: .3rem; }
+.about-head p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
