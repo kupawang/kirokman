@@ -41,6 +41,39 @@ const preview = spawn(isWin ? "npx.cmd" : "npx", ["@11ty/eleventy", "--serve", "
 const stop = () => { try { preview.kill(); } catch {} process.exit(0); };
 process.on("SIGINT", stop); process.on("SIGTERM", stop);
 
+// ── 정스타 블로그 글감(읽기만). .env 의 JEONGSTAR_DIR=정스타 블로그 폴더. 원본 파일은 절대 고치지 않고,
+//    이 편집기에서 바꾼 상태(넘김·공부 카드)는 scout/jeongstar-status.json 에 따로 적습니다.
+const JS_DIR = process.env.JEONGSTAR_DIR || "";
+const JS_STATUS = path.join(SCOUT, "jeongstar-status.json");
+const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "")); } catch { return d; } };
+const first = (...v) => v.find((x) => x !== undefined && x !== null && x !== "" && !(Array.isArray(x) && !x.length));
+function jeongstarRounds() {
+  const dir = JS_DIR && path.join(JS_DIR, "research");
+  if (!dir || !fs.existsSync(dir)) return [];
+  const used = {};
+  for (const x of readJson(path.join(JS_DIR, "data", "workflow.json"), {}).selections || []) used[x.candidate_id] = x;
+  const mine = readJson(JS_STATUS, {});
+  return fs.readdirSync(dir).filter((f) => /candidates.*\.json$/.test(f)).sort().reverse().map((f) => {
+    const j = readJson(path.join(dir, f), null);
+    if (!j) return { file: "정스타/" + f, date: f.slice(0, 10), source: "정스타", error: "읽을 수 없는 파일", candidates: [] };
+    const cands = (j.candidates || []).map((c) => {
+      const u = used[c.id], m = mine[c.id] || {};
+      const known = ["new", "carded", "skipped"].includes(c.status);
+      return {
+        id: c.id, rank: c.rank, recommended: j.recommendation_id ? j.recommendation_id === c.id : c.rank === 1,
+        title: first(c.title, c.working_title), type: c.type, kind: c.case_number || /판례|판결|심결/.test(c.type || "") ? "case" : "news",
+        hook: c.hook, court: "", case_no: first(c.case_number, ""), decided: first(c.event_or_decision_date, c.event_date),
+        checked_at: first(c.checked_at, j.checked_at, c.report_or_registration_date), procedure: first(c.stage, known ? "" : c.status),
+        summary: first(c.legal_core, c.recommendation_reason), practical_point: first(c.practical_point, c.practice_point, c.practice_question),
+        source_urls: [...new Set([...(c.primary_sources || []), ...(c.source_urls || []), ...(c.original_pdf_url ? [c.original_pdf_url] : []), ...(c.secondary_sources || [])].filter((x) => typeof x === "string" && /^https?:/.test(x)))],
+        pdf: c.attachment_note, pages: c.evidence_note, uncertainty: c.uncertainty, outline: c.expected_outline,
+        status: m.status || (u ? "jeongstar" : "new"), card: m.card, used: u ? `${u.post_directory || ""} (${u.status === "published" ? "네이버 발행" : "정스타 초안"})` : ""
+      };
+    });
+    return { file: "정스타/" + f, date: j.date_kst || f.slice(0, 10), source: "정스타", note: [j.selection_label, j.scope_note].filter(Boolean).join(" · "), candidates: cands };
+  });
+}
+
 // ── 글감 찾기: 이 컴퓨터의 Claude Code(구독)로 scout/SKILL.md 를 실행합니다.
 let scoutJob = null;
 function startScout(topic) {
@@ -48,11 +81,12 @@ function startScout(topic) {
   const prompt = [
     "scout/SKILL.md 를 먼저 끝까지 읽고, 그 규칙(특히 맨 아래 '정의 석 사이트용' 부분)대로 오늘 글감을 찾아 주세요.",
     `오늘(한국 시간)은 ${today()} 입니다.`,
+    JS_DIR ? `중복 대조에 정스타 블로그의 이전 글감과 글도 포함합니다: ${path.join(JS_DIR, "research")} 의 *candidates*.json, ${path.join(JS_DIR, "data", "workflow.json")} (읽기만, 고치지 않음).` : "",
     topic ? `이번에는 이 주제에 집중합니다: ${topic}` : "",
     `결과는 scout/${today()}-candidates.json 한 파일에만 저장합니다(이미 있으면 -v2, -v3). 다른 파일은 만들거나 고치지 않습니다.`,
     "끝나면 몇 개를 찾았는지와 추천 1개의 제목만 한두 줄로 답합니다."
   ].filter(Boolean).join("\n");
-  const args = ["-p", "--permission-mode", "acceptEdits", "--allowedTools", "WebSearch", "WebFetch", "Read", "Glob", "Grep", "Write"];
+  const args = ["-p", "--permission-mode", "acceptEdits", "--allowedTools", "WebSearch", "WebFetch", "Read", "Glob", "Grep", "Write"].concat(JS_DIR ? ["--add-dir", JS_DIR] : []);
   const proc = spawn(isWin ? "claude.cmd" : "claude", args, { cwd: ROOT, shell: isWin, stdio: ["pipe", "pipe", "pipe"] });
   const job = scoutJob = { proc, running: true, started: new Date().toISOString(), log: "" };
   const add = (b) => { job.log += b.toString("utf8"); };
@@ -166,9 +200,10 @@ const server = http.createServer(async (req, res) => {
     }
     // ── 글감함
     if (req.method === "GET" && p === "/api/scout") {
-      const files = fs.existsSync(SCOUT) ? fs.readdirSync(SCOUT).filter((f) => /\.json$/.test(f)).sort().reverse() : [];
+      const files = fs.existsSync(SCOUT) ? fs.readdirSync(SCOUT).filter((f) => /candidates.*\.json$/.test(f)).sort().reverse() : [];
       const rounds = files.map((f) => { try { const j = JSON.parse(fs.readFileSync(path.join(SCOUT, f), "utf8")); return { file: f, date: j.date || f.slice(0, 10), note: j.note || "", candidates: Array.isArray(j) ? j : j.candidates || [] }; } catch (e) { return { file: f, date: f.slice(0, 10), error: "읽을 수 없는 파일: " + e.message, candidates: [] }; } });
-      return send(res, 200, { skill: fs.existsSync(path.join(SCOUT, "SKILL.md")), job: scoutJob && { running: scoutJob.running, started: scoutJob.started, ended: scoutJob.ended, code: scoutJob.code, log: scoutJob.log.slice(-4000) }, rounds });
+      rounds.push(...jeongstarRounds());
+      return send(res, 200, { jeongstar: !!JS_DIR, skill: fs.existsSync(path.join(SCOUT, "SKILL.md")), job: scoutJob && { running: scoutJob.running, started: scoutJob.started, ended: scoutJob.ended, code: scoutJob.code, log: scoutJob.log.slice(-4000) }, rounds });
     }
     if (req.method === "POST" && p === "/api/scout/run") {
       if (scoutJob?.running) return send(res, 409, { error: "이미 글감을 찾는 중입니다" });
@@ -191,6 +226,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && p === "/api/scout/mark") {
       const { file, id, status, card } = JSON.parse((await readBody(req)).toString("utf8"));
+      if (String(file).startsWith("정스타/")) {
+        fs.mkdirSync(SCOUT, { recursive: true });
+        const mine = readJson(JS_STATUS, {}); mine[id] = { ...(mine[id] || {}), status, ...(card ? { card } : {}) };
+        fs.writeFileSync(JS_STATUS, JSON.stringify(mine, null, 2)); return send(res, 200, { ok: true });
+      }
       const abs = path.join(SCOUT, path.basename(String(file || "")));
       if (!abs.endsWith(".json") || !fs.existsSync(abs)) return send(res, 404, { error: "회차 파일이 없습니다" });
       const j = JSON.parse(fs.readFileSync(abs, "utf8")); const list = Array.isArray(j) ? j : j.candidates;
