@@ -89,6 +89,24 @@
   #cands dt { color:var(--muted); } #cands dd { margin:0; white-space:pre-wrap; }
   #cands .row { display:flex; gap:.4rem; margin-top:.7rem; }
   .badge.rec { background:var(--fg); color:#fff; }
+  #study .tabs { display:flex; gap:.3rem; align-items:center; padding:.5rem .8rem; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; flex-wrap:wrap; }
+  #study .tabs button { font-size:12.5px; } #study .tabs button.on { background:var(--fg); color:#fff; border-color:var(--fg); }
+  #study .tabs .sp { flex:1; }
+  .jobbox { margin:.8rem 1.2rem 0; border:1px solid var(--line); border-radius:6px; padding:.7rem .9rem; background:#fff; font-size:13px; }
+  .jobbox ol { margin:.4rem 0 0; padding-left:1.2rem; color:var(--muted); font-size:12px; max-height:9rem; overflow:auto; }
+  .jobbox .live { white-space:pre-wrap; margin-top:.5rem; max-height:14rem; overflow:auto; }
+  .pane { padding:1rem 1.2rem 3rem; }
+  .pane pre { white-space:pre-wrap; font:13px/1.7 var(--font); background:#fff; border:1px solid var(--line); border-radius:6px; padding:1rem; }
+  .md { font-size:14.5px; line-height:1.75; } .md h2 { font-size:16px; margin:1.4rem 0 .4rem; } .md h3 { font-size:14.5px; margin:1rem 0 .3rem; }
+  .md p { margin:.5rem 0; } .md ul, .md ol { padding-left:1.3rem; margin:.4rem 0; } .md blockquote { margin:.5rem 0; padding-left:.8rem; border-left:2px solid var(--line); color:var(--muted); }
+  .md code { background:var(--soft); padding:0 .25rem; border-radius:3px; font-size:.92em; } .md a { word-break:break-all; }
+  .md table { border-collapse:collapse; font-size:13px; } .md td, .md th { border:1px solid var(--line); padding:.2rem .4rem; }
+  .chat { padding:.8rem 1rem 1rem; display:flex; flex-direction:column; gap:.6rem; }
+  .turn .q { background:var(--fg); color:#fff; padding:.5rem .7rem; border-radius:8px 8px 2px 8px; margin-left:2rem; white-space:pre-wrap; font-size:13.5px; }
+  .turn .a { background:#fff; border:1px solid var(--line); padding:.4rem .8rem; border-radius:8px 8px 8px 2px; margin-top:.4rem; }
+  .turn .tools { display:flex; gap:.3rem; margin-top:.3rem; } .turn .tools button { font-size:11.5px; padding:.1rem .45rem; }
+  .turn small { color:var(--muted); font-size:11px; }
+  .ask textarea { width:100%; min-height:5rem; }
   .badge { font-size:10.5px; padding:0 .3rem; border-radius:3px; background:var(--soft); color:var(--muted); margin-left:.3rem; }
 </style>
 </head>
@@ -144,18 +162,32 @@
     </div>
     <ul id="slist" style="list-style:none;margin:0;padding:.3rem 0"></ul>
   </div>
-  <div class="col"><div class="card" id="scard"><p class="empty" style="margin-top:30vh">왼쪽에서 카드를 고르거나 새 카드를 만드세요.<br><small>판례·뉴스를 판례요강처럼 정리하고, 내 코멘트를 쌓아 두는 곳입니다.<br>공부방은 내 컴퓨터에만 저장되고 사이트·GitHub에 올라가지 않습니다.</small></p></div></div>
-  <div class="col"><div class="comments" id="scomments" hidden>
+  <div class="col" id="smid"><div class="tabs" id="stabs" hidden><button data-t="card" class="on">판례요강</button><button data-t="src">원문</button><button data-t="know">관련 지식</button>
+      <span class="sp"></span><button id="ai-source" title="PC의 Claude가 판결문 원문을 찾아 내려받고 판례요강을 정리합니다">원문 가져오기</button><button id="ai-brief" title="조문·선례·심사기준·해외 비교까지 모은 자료집을 만듭니다">관련 지식 모으기</button></div>
+    <div class="jobbox" id="sjobbox" hidden></div>
+    <div class="pane" id="p-src" hidden></div>
+    <div class="pane md" id="p-know" hidden></div>
+    <div class="card" id="scard"><p class="empty" style="margin-top:30vh">왼쪽에서 카드를 고르거나 새 카드를 만드세요.<br><small>판례·뉴스를 판례요강처럼 정리하고, 내 코멘트를 쌓아 두는 곳입니다.<br>공부방은 내 컴퓨터에만 저장되고 사이트·GitHub에 올라가지 않습니다.</small></p></div></div>
+  <div class="col" id="sright"><div class="tabs" id="rtabs" hidden><button data-r="chat" class="on">Claude에게 묻기</button><button data-r="mine">내 코멘트</button></div>
+    <div class="chat" id="schat" hidden>
+      <div id="chatlog"></div>
+      <div class="ask"><textarea id="qnew" placeholder="궁금한 것을 물어보세요. 예: 이 판결이 기존 대법원 판례와 다른 점은? 심사기준과 충돌하나? (Ctrl+Enter)"></textarea>
+      <div style="display:flex;gap:.4rem;margin-top:.4rem"><button class="primary" id="qsend">묻기</button><small id="qmodel" style="color:var(--muted);align-self:center"></small></div></div>
+    </div>
+    <div class="comments" id="scomments" hidden>
     <h3>내 코멘트</h3>
     <ul id="clist"></ul>
     <textarea id="cnew" placeholder="읽다가 든 생각, 실무에서 겪은 일, 의문점… (Ctrl+Enter로 남기기)"></textarea>
     <button id="cadd" style="margin-top:.4rem">코멘트 남기기</button>
-    <div class="actions">
-      <button class="primary" id="tonote">이 카드로 글 쓰기</button>
-      <p>판시사항 → 쟁점, 판결요지 → 판단, 내 코멘트 → 실무에서는 으로 옮긴 판례 노트 초안을 만들고 글쓰기 화면에서 엽니다.</p>
+
+  </div>
+    <div class="actions" id="sactions" hidden style="margin:0 1rem 1rem">
+      <button class="primary" id="ai-draft">Claude가 초안 쓰기</button>
+      <p>원문·관련 지식·내 코멘트로 판례 노트 초안을 씁니다. 내가 남긴 코멘트가 "실무에서는"의 중심이 됩니다.</p>
+      <button id="tonote">빈 틀로 글 쓰기</button>
+      <p>판시사항 → 쟁점, 판결요지 → 판단, 내 코멘트 → 실무에서는 으로 옮기기만 합니다.</p>
       <p id="snote"></p>
-    </div>
-  </div></div>
+    </div></div>
 </div>
 
 <dialog id="dlg">
@@ -351,7 +383,7 @@ async function sRefresh() {
 }
 async function sOpen(p) {
   const { text } = await api("/api/study/file?path=" + encodeURIComponent(p));
-  scur = p; scard = parseCard(text); sRender(); sRefresh(); localStorage.setItem("lastStudy", p);
+  scur = p; scard = parseCard(text); sRender(); sRefresh(); localStorage.setItem("lastStudy", p); sExtra().catch((e) => say("오류: " + e.message));
 }
 function sRender() {
   const c = scard, news = c.kind === "news";
@@ -371,7 +403,7 @@ function sRender() {
     <input data-f="wiki" value="${esc(c.wiki || "")}" list="wikilist" placeholder="예: trademark-distinctiveness"><datalist id="wikilist">${wikiOpts}</datalist>
     ${SECTIONS[news ? "news" : "case"].map(([k, label]) => `<label class="sec">${label}</label><textarea data-s="${k}" rows="${k === "summary" ? 7 : 4}">${esc(c.sec[k] || "")}</textarea>`).join("")}
     <p id="srclink" style="margin-top:1rem"${c.sourceUrl ? "" : " hidden"}><a href="${esc(c.sourceUrl || "")}" target="_blank" rel="noopener">원문 열기 ↗</a></p>`;
-  $("#scomments").hidden = false;
+  $("#scomments").hidden = $("#rtabs .on")?.dataset.r !== "mine";
   $("#clist").innerHTML = c.comments.map((x, i) => `<li>${esc(x.text)}<small>${x.at}<button data-del="${i}">지우기</button></small></li>`).join("") || '<li style="border:0;color:var(--muted);padding-left:0">아직 코멘트가 없습니다.</li>';
   $("#snote").innerHTML = c.note ? `이 카드로 만든 글: <a href="#" id="gonote">${esc(c.note)}</a>` : "";
 }
@@ -403,8 +435,97 @@ function addComment() {
 $("#cadd").onclick = addComment;
 $("#cnew").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") addComment(); });
 $("#clist").onclick = (e) => { const b = e.target.closest("button[data-del]"); if (b && confirm("이 코멘트를 지울까요?")) { scard.comments.splice(Number(b.dataset.del), 1); sRender(); sSave(); } };
-$("#scomments").addEventListener("click", (e) => { if (e.target.id === "gonote") { e.preventDefault(); setMode("write"); open(scard.note); } });
+$("#sactions").addEventListener("click", (e) => { if (e.target.id === "gonote") { e.preventDefault(); setMode("write"); open(scard.note); } });
 
+
+// ── 공부방 + Claude
+const mdInline = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+  .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/(^|[\s(])(https?:\/\/[^\s)<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+function md(src) {
+  const out = []; let list = null, para = [], table = [];
+  const flush = () => { if (para.length) out.push(`<p>${mdInline(para.join(" "))}</p>`); para = []; if (list) { out.push(`</${list}>`); list = null; }
+    if (table.length) { out.push("<table>" + table.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r)).map((r) => "<tr>" + r.replace(/^\||\|$/g, "").split("|").map((c) => `<td>${mdInline(c.trim())}</td>`).join("") + "</tr>").join("") + "</table>"); table = []; } };
+  for (const line of String(src || "").split(/\r?\n/)) {
+    let m;
+    if (/^\s*$/.test(line)) { flush(); continue; }
+    if (/^\s*\|/.test(line)) { if (para.length || list) flush(); table.push(line.trim()); continue; }
+    if ((m = line.match(/^(#{1,4})\s+(.*)/))) { flush(); out.push(`<h${Math.min(m[1].length + 1, 4)}>${mdInline(m[2])}</h${Math.min(m[1].length + 1, 4)}>`); continue; }
+    if ((m = line.match(/^>\s?(.*)/))) { flush(); out.push(`<blockquote>${mdInline(m[1])}</blockquote>`); continue; }
+    if ((m = line.match(/^\s*([-*]|\d+\.)\s+(.*)/))) { if (para.length) { out.push(`<p>${mdInline(para.join(" "))}</p>`); para = []; } const t = /\d/.test(m[1]) ? "ol" : "ul";
+      if (list !== t) { if (list) out.push(`</${list}>`); out.push(`<${t}>`); list = t; } out.push(`<li>${mdInline(m[2])}</li>`); continue; }
+    if (list) { out.push(`</${list}>`); list = null; }
+    para.push(line.trim());
+  }
+  flush(); return out.join("");
+}
+let sx = null, sjob = null, spollT = null, stab = "card";
+const ACTION_LABEL = { source: "원문 가져오는 중", brief: "관련 지식 모으는 중", ask: "답을 찾는 중", draft: "초안 쓰는 중" };
+async function sExtra() {
+  if (!scur) return;
+  sx = await api("/api/study/extra?path=" + encodeURIComponent(scur));
+  $("#stabs").hidden = false; $("#rtabs").hidden = false; $("#sactions").hidden = false;
+  $("#qmodel").textContent = "PC의 Claude (" + sx.model + ")";
+  const tb = $("#stabs"); tb.querySelector('[data-t="src"]').textContent = "원문" + (sx.pdf || sx.text ? " ●" : ""); tb.querySelector('[data-t="know"]').textContent = "관련 지식" + (sx.knowledge ? " ●" : "");
+  // 원문
+  $("#p-src").innerHTML = (sx.pdf ? `<p><a href="/api/study/pdf?path=${encodeURIComponent(scur)}" target="_blank">원문 PDF 열기 ↗</a></p>` : "") +
+    (sx.digest && sx.digest.pdf === false ? `<p style="color:#b00">원문을 못 구했습니다: ${esc(sx.digest.reason || "")}</p>` : "") +
+    (sx.digest?.key_pages?.length ? `<h3 style="font-size:13px">핵심 쪽</h3><ul style="font-size:13.5px">${sx.digest.key_pages.map((k) => `<li>[p.${esc(k.page)}] ${esc(k.point)}</li>`).join("")}</ul>` : "") +
+    (sx.text ? `<pre>${esc(sx.text)}</pre>` : `<p class="empty" style="margin-top:20vh">아직 원문이 없습니다.<br><small>위의 "원문 가져오기"를 누르면 PC의 Claude가 판결문을 찾아 내려받습니다.</small></p>`);
+  $("#p-know").innerHTML = sx.knowledge ? md(sx.knowledge) : `<p class="empty" style="margin-top:20vh">아직 관련 지식이 없습니다.<br><small>"관련 지식 모으기"를 누르면 조문·선례·심사기준·해외 비교를 모읍니다.<br>오른쪽에서 물어본 답도 여기에 쌓을 수 있습니다.</small></p>`;
+  // 요강 제안
+  const dg = sx.digest, banner = $("#digestbar");
+  if (banner) banner.remove();
+  const fillable = dg && ["holding", "summary", "statutes", "precedents", "facts"].some((k) => dg[k] && !(scard.sec[k] || "").trim());
+  if (fillable && dg.pdf !== false) {
+    const b = document.createElement("div"); b.id = "digestbar"; b.className = "jobbox"; b.style.margin = "0 0 1rem";
+    b.innerHTML = `Claude가 원문으로 정리한 판례요강이 있습니다. <button data-dg="fill">빈 칸만 채우기</button> <button data-dg="all">모두 바꾸기</button>`;
+    $("#scard").prepend(b);
+  }
+  // 대화
+  $("#schat").hidden = $("#rtabs .on").dataset.r !== "chat";
+  $("#chatlog").innerHTML = sx.chat.map((t, i) => `<div class="turn"><div class="q">${esc(t.q)}</div><div class="a md">${md(t.a)}</div><div class="tools"><small>${esc(t.at)}</small><button data-keep="${i}">관련 지식에 쌓기</button></div></div>`).join("") ||
+    '<p style="color:var(--muted);font-size:13px">이 카드에 대해 무엇이든 물어보세요. 대화는 카드별로 이어지고, 좋은 답은 "관련 지식"에 쌓아 둘 수 있습니다.</p>';
+  if (sx.job) showJob(sx.job);
+  else $("#sjobbox").hidden = true;
+}
+function showJob(j) {
+  sjob = j; const box = $("#sjobbox"); box.hidden = false;
+  box.innerHTML = j.running
+    ? `<b>${ACTION_LABEL[j.action]}…</b> ${j.seconds}초 <a href="#" id="jobstop">멈추기</a><ol>${j.activity.map((a) => `<li>${esc(a)}</li>`).join("")}</ol>${j.text ? `<div class="live md">${md(j.text)}</div>` : ""}`
+    : j.error && !j.result ? `<b>실패했습니다.</b> <a href="#" id="jobclose">닫기</a><div class="live">${esc(j.error)}</div>`
+    : `<b>끝났습니다.</b> <a href="#" id="jobclose">닫기</a>${j.action !== "ask" && j.result ? `<div class="live md">${md(j.result)}</div>` : ""}`;
+  clearTimeout(spollT);
+  if (j.running) spollT = setTimeout(async () => { const n = await api("/api/job?id=" + j.id); if (!n.running) { await sExtra(); return showJob(n); } showJob(n); if (j.action === "ask") $("#chatlog").scrollTop = 1e9; }, 2000);
+  else if (j.action === "draft" && !j.shown) { j.shown = true; const m = (j.result || "").match(/NOTE:\s*(src\/notes\/[^\s`]+\.md)/); if (m) { scard.note = m[1]; scard.status = "글로 씀"; sSave(); refresh().then(() => { setMode("write"); open(m[1]); say("Claude가 쓴 초안을 열었습니다. 직접 고친 뒤 발행하세요."); }); } }
+}
+async function aiRun(action, question) {
+  if (!scur) return; await sSave();
+  try { showJob(await api("/api/study/ai", { method: "POST", body: JSON.stringify({ path: scur, action, question }) })); } catch (e) { alert(e.message); }
+}
+$("#ai-source").onclick = () => aiRun("source");
+$("#ai-brief").onclick = () => aiRun("brief");
+$("#ai-draft").onclick = () => { if (!scard?.comments.length && !confirm("아직 내 코멘트가 없습니다. 그래도 초안을 쓸까요? (\"실무에서는\"이 비어 있게 됩니다)")) return; aiRun("draft"); };
+function ask() { const q = $("#qnew").value.trim(); if (!q) return; $("#qnew").value = "";
+  $("#chatlog").insertAdjacentHTML("beforeend", `<div class="turn"><div class="q">${esc(q)}</div></div>`); aiRun("ask", q); }
+$("#qsend").onclick = ask;
+$("#qnew").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") ask(); });
+$("#study").addEventListener("click", async (e) => {
+  const t = e.target;
+  if (t.id === "jobstop") { e.preventDefault(); await api("/api/job/stop?id=" + sjob.id, { method: "POST" }); }
+  if (t.id === "jobclose") { e.preventDefault(); $("#sjobbox").hidden = true; }
+  if (t.dataset.keep !== undefined) { const turn = sx.chat[Number(t.dataset.keep)];
+    await api("/api/study/knowledge", { method: "POST", body: JSON.stringify({ path: scur, title: "물어본 것: " + turn.q.slice(0, 60), text: turn.a }) }); t.textContent = "쌓았습니다"; t.disabled = true; sExtra(); }
+  if (t.dataset.dg) { const dg = sx.digest, all = t.dataset.dg === "all";
+    for (const k of ["holding", "summary", "statutes", "precedents", "facts"]) if (dg[k] && (all || !(scard.sec[k] || "").trim())) scard.sec[k] = String(dg[k]);
+    for (const k of ["court", "caseNo", "decided"]) if (dg[k] && (all || !scard[k])) scard[k] = dg[k];
+    if (dg.source_url && (all || !scard.sourceUrl)) scard.sourceUrl = dg.source_url;
+    sRender(); sSave(); sExtra(); }
+  if (t.dataset.t) { stab = t.dataset.t; for (const b of $("#stabs").querySelectorAll("[data-t]")) b.classList.toggle("on", b === t);
+    $("#scard").hidden = stab !== "card"; $("#p-src").hidden = stab !== "src"; $("#p-know").hidden = stab !== "know"; }
+  if (t.dataset.r) { for (const b of $("#rtabs").querySelectorAll("button")) b.classList.toggle("on", b === t);
+    $("#schat").hidden = t.dataset.r !== "chat"; $("#scomments").hidden = t.dataset.r !== "mine"; }
+});
 // 카드 → 판례 노트 초안
 $("#tonote").onclick = async () => {
   const c = scard; if (!c) return;
