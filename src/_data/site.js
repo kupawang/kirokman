@@ -14,8 +14,8 @@ export default {
   author: {
     name: "정의석",
     alternateName: "Jeong Euiseok",
-    jobTitle: "변리사",
-    description: "기계공학을 전공한 변리사. 만들기와 공부를 좋아하며, 실무에서 만난 질문을 판결과 법령으로 따라가 IP 위키로 남깁니다.",
+    jobTitle: ["변리사", "디자이너"],
+    description: "기계공학을 전공한 변리사이자 디자이너. 만들기와 공부를 좋아하며, 실무에서 만난 질문을 판결과 법령으로 따라가 IP 위키로 남깁니다.",
     url: "/about/",
     // 공신력 있는 프로필 링크(대한변리사회, 사무소, 링크드인 등)를 넣으면 AI·검색엔진이 동일 인물로 묶기 쉬워집니다.
     sameAs: [],
