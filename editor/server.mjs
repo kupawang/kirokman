@@ -119,7 +119,7 @@ function studyPrompt(action, card, dir, question) {
   if (action === "source") return head + `
 할 일: 카드의 법원·사건번호·원문 주소로 판결문(심결문, 보도자료 등) 원문을 찾습니다.
 - 시도 순서: 카드의 원문 주소 → 대법원 종합법률정보 glaw.scourt.go.kr → 특허법원 판례 patent.scourt.go.kr → 법원 판결서 공개 → 국가법령정보센터 law.go.kr → KIPRIS 심판 → 기관 보도자료.
-- PDF를 찾으면 Bash로 \`curl -L -o "${dir}/원문.pdf" "<주소>"\` 로 내려받고 \`pdftotext -layout "${dir}/원문.pdf" "${dir}/원문.txt"\` 로 글자를 뽑습니다. HTML 판결문이면 본문을 ${dir}/원문.txt 로 저장합니다.
+- PDF를 찾으면 Bash로 \`curl -L -o "${dir}/원문.pdf" "<주소>"\` 로 내려받고 \`pdftotext -enc UTF-8 -layout "${dir}/원문.pdf" "${dir}/원문.txt"\` 로 글자를 뽑습니다. HTML 판결문이면 본문을 ${dir}/원문.txt 로 저장합니다.
 - 원문을 끝까지 읽고 ${dir}/요강.json 을 씁니다. 형식: {"source_url":"","pdf":true,"pages":0,"court":"","caseNo":"","decided":"YYYY-MM-DD","holding":"판시사항([1],[2]…)","summary":"판결요지(법원 문장 바탕, 쪽수 표시)","statutes":"참조조문","precedents":"참조판례(사건번호와 한 줄 요지)","facts":"사실관계와 절차, 확정 여부","key_pages":[{"page":0,"point":""}]}
 - 원문을 못 구하면 {"pdf":false,"reason":"…"} 만 씁니다.
 끝나면 무엇을 구했고 무엇을 못 구했는지 세 줄로 답합니다.`;
