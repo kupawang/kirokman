@@ -8,7 +8,7 @@ layout: layouts/base.njk
     <h1>{{ title }}</h1>
     {% if summary %}<p class="summary">{{ summary }}</p>{% endif %}
     <p class="meta">
-      <time datetime="{{ page.date | isoDate }}">{{ page.date | koDate }}</time>{% if updated %}<span class="dot">·</span>고침 <time datetime="{{ updated | isoDate }}">{{ updated | koDate }}</time>{% endif %}<span class="dot">·</span>{{ site.author.name }} 변리사
+      <time datetime="{{ page.date | isoDate }}">{{ page.date | koDate }}</time>{% if updated %}<span class="dot">·</span>고침 <time datetime="{{ updated | isoDate }}">{{ updated | koDate }}</time>{% endif %}<span class="dot">·</span>{{ site.author.name }}
     </p>
   </header>
   <div class="prose">{{ content | safe }}</div>
@@ -31,5 +31,4 @@ layout: layouts/base.njk
     {% endif %}
   </footer>
   {% endif %}
-  <p class="disclaimer">이 글은 공부 기록이며 개별 사건에 대한 법률 자문이 아닙니다.</p>
 </article>

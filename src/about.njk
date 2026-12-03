@@ -1,18 +1,21 @@
 ---
 title: 소개
-summary: 변리사 정의석 소개. 특허·상표·디자인 실무와 이 사이트를 쓰는 이유.
+summary: 정의석이 공부한 것과 만든 것을 쌓아 두는 곳.
 permalink: /about/
 layout: layouts/base.njk
 ---
 <article class="entry" itemscope>
-<h1>{{ site.author.name }}</h1>
-<p class="summary">{{ site.author.jobTitle }}. {{ site.author.description }}</p>
-<div class="prose">
-<p>(여기에 직접 소개를 써 주세요. 경력, 주로 다루는 분야, 사무소, 연락 방법을 적으면 검색엔진과 AI가 이 사람을 더 정확히 알아봅니다.)</p>
-<h2>이 사이트는</h2>
-<p>실무에서 생긴 질문을 공부해 매일 한 항목씩 위키로 남깁니다. 각 항목에는 처음 쓴 날, 고친 날, 근거가 된 법령·판례·심사기준을 함께 적습니다.</p>
-<h2>주로 다루는 분야</h2>
-<ul>{% for k in site.author.knowsAbout %}<li>{{ k }}</li>{% endfor %}</ul>
+<div class="about-head">
+<h1>About</h1>
+<p>{{ site.author.name }}. {{ site.author.alternateName }}</p>
+<p>South Korea</p>
 </div>
+
+<div class="bilingual">
+<p>공부한 것과 생각한 것을 쌓아 두려고 만든 웹사이트입니다. 일하면서 특허·상표·디자인에 관한 질문을 자주 만나는데, 그 질문을 판결문과 법령으로 끝까지 따라가 보는 일을 좋아합니다. 그렇게 공부한 내용을 판례 노트와 IP 위키로 하나씩 남깁니다. 일과는 별개로 나무를 깎고 3D 프린터로 무언가를 만들며, 철학책과 소설을 읽고 영화를 봅니다. 만든 것과 읽은 것도 이곳에 함께 적습니다. 잘 아는 것을 보여 주기보다 공부하는 과정을 기록하는 곳이라, 틀린 곳이 보이면 아래 방명록에 남겨 주세요.</p>
+
+<p class="en">This is a website for keeping what I study and what I think about. In my work I often run into questions about patents, trademarks and designs, and I enjoy following those questions all the way through court decisions and statutes. I write what I learn down, one piece at a time, as case notes and entries in an IP wiki. Outside of work I carve wood, make things with a 3D printer, read philosophy and novels, and watch films, and I write about what I make and read here too. This is a place for recording the process of learning rather than showing what I already know, so if you spot a mistake, please leave a note in the guestbook below.</p>
+</div>
+
 {% include "partials/guestbook.njk" %}
 </article>

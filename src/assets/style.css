@@ -1,19 +1,23 @@
 /*
   레이아웃: 한 단, 640px, 링크 목록 중심, 장식 최소 (macwright.com 구조 참고)
-  글씨: 본고딕(Noto Sans KR), 따뜻한 흰 바탕, 넉넉한 줄 간격 (보심 블로그 분위기 참고)
+  글씨: 본고딕(Noto Sans KR), 넉넉한 줄 간격 (보심 블로그 분위기 참고)
+  바탕: 옛날 갱지 같은 회색 종이 질감, 영어는 회색 (2026-12-03 Eugene)
 */
 :root {
-  --bg: #fffefc; --fg: #111; --soft: #333; --muted: #777; --faint: #999; --line: #e6e4df;
+  --bg: #edece6; --fg: #1a1a18; --soft: #34332f; --muted: #75736c; --faint: #9a978f; --line: #d6d3ca;
+  --en: #8a877f; /* 영어 번역 */
+  /* 갱지 결: 아주 옅은 섬유 무늬 */
+  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .33 0 0 0 0 .28 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
   --font: "Noto Sans KR", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --w: 40rem;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #151514; --fg: #ecebe7; --soft: #cfcdc8; --muted: #9a9893; --faint: #77756f; --line: #2d2c29; }
+  :root { --bg: #1a1a18; --fg: #e8e6e0; --soft: #cfcdc8; --muted: #9a9893; --faint: #77756f; --line: #33322e; --en: #8f8c85; }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--fg);
+body { margin: 0; background: var(--bg) var(--paper); color: var(--fg);
   font: 400 16px/1.6 var(--font); word-break: keep-all; overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased; }
 .wrap { max-width: var(--w); margin: 0 auto; padding: 0 1rem; }
@@ -176,3 +180,11 @@ ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; lin
 .gb-row input { flex: 1; min-width: 0; border: 0 !important; padding-left: .2rem !important; }
 .gb-row input:focus { outline: none; }
 .gb-row:focus-within { border-color: var(--muted); }
+
+/* 한글 글 아래 영어 번역 (회색) */
+.en { color: var(--en); }
+.bilingual { margin-top: 1.4rem; }
+.bilingual p { margin: 0 0 1rem; line-height: 1.75; }
+.bilingual .en { margin-top: 1.6rem; font-size: .97em; line-height: 1.7; }
+.about-head h1 { margin-bottom: .3rem; }
+.about-head p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }

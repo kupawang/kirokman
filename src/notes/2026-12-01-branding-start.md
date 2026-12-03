@@ -1,6 +1,7 @@
 ---
 title: 사이트를 시작하며
-section: branding
+section: thoughts
+draft: true
 date: 2026-12-01
 summary: 이름과 도메인을 정하는 과정을 여기에 기록합니다.
 ---
