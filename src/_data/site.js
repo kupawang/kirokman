@@ -14,8 +14,8 @@ export default {
   author: {
     name: "정의석",
     alternateName: "Jeong Euiseok",
-    jobTitle: "디자이너",
-    description: "만들기를 좋아하는 디자이너. 특허법률사무소에서 일하며 만난 지식재산 이야기와 만든 것들을 기록합니다.",
+    jobTitle: "변리사",
+    description: "기계공학을 전공한 변리사. 만들기와 공부를 좋아하며, 실무에서 만난 질문을 판결과 법령으로 따라가 IP 위키로 남깁니다.",
     url: "/about/",
     // 공신력 있는 프로필 링크(대한변리사회, 사무소, 링크드인 등)를 넣으면 AI·검색엔진이 동일 인물로 묶기 쉬워집니다.
     sameAs: [],
@@ -23,7 +23,7 @@ export default {
     knowsAbout: ["특허", "상표", "디자인", "지식재산권", "상표 출원", "특허 출원"]
   },
   // 왼쪽 메뉴 (순서대로). 지금은 아래쪽 꼬리말에 있습니다.
-  // jobTitle 은 화면에 쓰지 않고 구조화 데이터(JSON-LD)에만 들어갑니다(2026-12-03 Eugene: 직장은 특허법률사무소, 직업은 디자이너. 화면에 "변리사" 표기 안 함).
+  // jobTitle 은 화면에 쓰지 않고 구조화 데이터(JSON-LD)에만 들어갑니다(소개 글은 2026-12-04 Eugene이 직접 쓴 글).
   menu: [
     { name: "생각", url: "/notes/thoughts/" },
     { name: "리뷰", url: "/notes/reviews/" },

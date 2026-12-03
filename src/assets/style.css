@@ -185,6 +185,7 @@ ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; lin
 .en { color: var(--en); }
 .bilingual { margin-top: 1.4rem; }
 .bilingual p { margin: 0 0 1rem; line-height: 1.75; }
-.bilingual .en { margin-top: 1.6rem; font-size: .97em; line-height: 1.7; }
+.bilingual .en { margin-top: 2rem; font-size: .97em; line-height: 1.7; }
+.bilingual .en p { margin: 0 0 1rem; }
 .about-head h1 { margin-bottom: .3rem; }
 .about-head p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
