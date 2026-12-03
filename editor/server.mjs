@@ -14,6 +14,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
 // 공부방: 판례·뉴스 공부 카드. 내 메모가 들어가므로 저장소(공개)에 올리지 않는 study/ 폴더에 둡니다.
 const STUDY = path.join(ROOT, "study");
+// 글감함: 글감 탐색 스킬(scout/SKILL.md)의 결과(scout/*-candidates.json). 역시 내 컴퓨터에만 둡니다.
+const SCOUT = path.join(ROOT, "scout");
 const PORT = Number(process.env.EDITOR_PORT || 4321);
 const PREVIEW_PORT = Number(process.env.PREVIEW_PORT || 8080);
 
@@ -38,6 +40,27 @@ const preview = spawn(isWin ? "npx.cmd" : "npx", ["@11ty/eleventy", "--serve", "
 });
 const stop = () => { try { preview.kill(); } catch {} process.exit(0); };
 process.on("SIGINT", stop); process.on("SIGTERM", stop);
+
+// ── 글감 찾기: 이 컴퓨터의 Claude Code(구독)로 scout/SKILL.md 를 실행합니다.
+let scoutJob = null;
+function startScout(topic) {
+  fs.mkdirSync(SCOUT, { recursive: true });
+  const prompt = [
+    "scout/SKILL.md 를 먼저 끝까지 읽고, 그 규칙(특히 맨 아래 '정의 석 사이트용' 부분)대로 오늘 글감을 찾아 주세요.",
+    `오늘(한국 시간)은 ${today()} 입니다.`,
+    topic ? `이번에는 이 주제에 집중합니다: ${topic}` : "",
+    `결과는 scout/${today()}-candidates.json 한 파일에만 저장합니다(이미 있으면 -v2, -v3). 다른 파일은 만들거나 고치지 않습니다.`,
+    "끝나면 몇 개를 찾았는지와 추천 1개의 제목만 한두 줄로 답합니다."
+  ].filter(Boolean).join("\n");
+  const args = ["-p", "--permission-mode", "acceptEdits", "--allowedTools", "WebSearch", "WebFetch", "Read", "Glob", "Grep", "Write"];
+  const proc = spawn(isWin ? "claude.cmd" : "claude", args, { cwd: ROOT, shell: isWin, stdio: ["pipe", "pipe", "pipe"] });
+  const job = scoutJob = { proc, running: true, started: new Date().toISOString(), log: "" };
+  const add = (b) => { job.log += b.toString("utf8"); };
+  proc.stdout.on("data", add); proc.stderr.on("data", add);
+  proc.on("error", (e) => { add(Buffer.from("\n실행 실패: " + e.message)); job.running = false; });
+  proc.on("close", (code) => { job.running = false; job.code = code; job.ended = new Date().toISOString(); fs.writeFileSync(path.join(SCOUT, "last-run.log"), job.log); });
+  proc.stdin.end(prompt);
+}
 
 // ── 도우미
 const send = (res, code, body, type = "application/json; charset=utf-8") => {
@@ -140,6 +163,41 @@ const server = http.createServer(async (req, res) => {
       let abs = path.join(STUDY, `${today()}-${Date.now().toString(36)}.md`);
       fs.writeFileSync(abs, content);
       return send(res, 200, { path: rel(abs) });
+    }
+    // ── 글감함
+    if (req.method === "GET" && p === "/api/scout") {
+      const files = fs.existsSync(SCOUT) ? fs.readdirSync(SCOUT).filter((f) => /\.json$/.test(f)).sort().reverse() : [];
+      const rounds = files.map((f) => { try { const j = JSON.parse(fs.readFileSync(path.join(SCOUT, f), "utf8")); return { file: f, date: j.date || f.slice(0, 10), note: j.note || "", candidates: Array.isArray(j) ? j : j.candidates || [] }; } catch (e) { return { file: f, date: f.slice(0, 10), error: "읽을 수 없는 파일: " + e.message, candidates: [] }; } });
+      return send(res, 200, { skill: fs.existsSync(path.join(SCOUT, "SKILL.md")), job: scoutJob && { running: scoutJob.running, started: scoutJob.started, ended: scoutJob.ended, code: scoutJob.code, log: scoutJob.log.slice(-4000) }, rounds });
+    }
+    if (req.method === "POST" && p === "/api/scout/run") {
+      if (scoutJob?.running) return send(res, 409, { error: "이미 글감을 찾는 중입니다" });
+      if (!fs.existsSync(path.join(SCOUT, "SKILL.md"))) return send(res, 400, { error: "scout/SKILL.md (글감 탐색 스킬)가 없습니다" });
+      startScout(JSON.parse((await readBody(req)).toString("utf8") || "{}").topic || "");
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && p === "/api/scout/stop") { if (scoutJob?.running) scoutJob.proc.kill(); return send(res, 200, { ok: true }); }
+    if (req.method === "POST" && p === "/api/scout/import") {
+      // 다른 곳(Claude 앱, ChatGPT 등)에서 돌린 결과 JSON을 붙여 넣어 가져옵니다.
+      const { text } = JSON.parse((await readBody(req)).toString("utf8"));
+      const raw = String(text || "").replace(/^[\s\S]*?```(?:json)?\s*([\s\S]*?)```[\s\S]*$/, "$1").trim();
+      const j = JSON.parse(raw); const list = Array.isArray(j) ? j : j.candidates;
+      if (!Array.isArray(list) || !list.length) return send(res, 400, { error: "candidates 목록을 찾지 못했습니다" });
+      fs.mkdirSync(SCOUT, { recursive: true });
+      let f = `${today()}-candidates.json`, i = 2;
+      while (fs.existsSync(path.join(SCOUT, f))) f = `${today()}-candidates-v${i++}.json`;
+      fs.writeFileSync(path.join(SCOUT, f), JSON.stringify({ date: j.date || today(), note: "붙여 넣어 가져옴", candidates: list }, null, 2));
+      return send(res, 200, { file: f, count: list.length });
+    }
+    if (req.method === "POST" && p === "/api/scout/mark") {
+      const { file, id, status, card } = JSON.parse((await readBody(req)).toString("utf8"));
+      const abs = path.join(SCOUT, path.basename(String(file || "")));
+      if (!abs.endsWith(".json") || !fs.existsSync(abs)) return send(res, 404, { error: "회차 파일이 없습니다" });
+      const j = JSON.parse(fs.readFileSync(abs, "utf8")); const list = Array.isArray(j) ? j : j.candidates;
+      const c = list.find((x) => x.id === id); if (!c) return send(res, 404, { error: "후보가 없습니다" });
+      c.status = status; if (card) c.card = card;
+      fs.writeFileSync(abs, JSON.stringify(j, null, 2));
+      return send(res, 200, { ok: true });
     }
     if (req.method === "POST" && p === "/api/upload") {
       // 사진은 글과 같은 폴더의 images/ 에 원본 그대로 저장합니다. 빌드할 때 크기·형식 변환은 자동입니다.

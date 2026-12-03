@@ -69,13 +69,33 @@
   .comments textarea { width:100%; min-height:5rem; }
   .actions { display:grid; gap:.5rem; margin-top:1.4rem; padding-top:1rem; border-top:1px solid var(--line); }
   .actions p { margin:0; font-size:12px; color:var(--muted); }
+  #scout { display:none; grid-column:1/-1; grid-template-columns:17rem 1fr; min-height:0; }
+  body.scout > aside, body.scout > main, body.scout > section.preview { display:none; }
+  body.scout #scout { display:grid; }
+  #scout .col { overflow:auto; border-right:1px solid var(--line); min-height:0; }
+  #scout .side { padding:.8rem; display:grid; gap:.5rem; align-content:start; }
+  #scout .side input, #scout .side textarea { width:100%; font:inherit; border:1px solid var(--line); border-radius:4px; padding:.4rem .55rem; background:#fff; }
+  #scout .side small { color:var(--muted); font-size:11.5px; line-height:1.5; }
+  #rounds { list-style:none; margin:.4rem -.8rem 0; padding:0; border-top:1px solid var(--line); }
+  #rounds a { display:block; padding:.45rem .8rem; color:inherit; text-decoration:none; }
+  #rounds a.on { background:var(--soft); font-weight:700; }
+  #cands { padding:1.2rem 1.6rem 4rem; max-width:52rem; }
+  #cands .cand { border:1px solid var(--line); border-radius:6px; padding:1rem 1.2rem; margin:0 0 1rem; background:#fff; }
+  #cands .cand.done { opacity:.55; }
+  #cands h3 { margin:.1rem 0 .4rem; font-size:17px; }
+  #cands .meta { font-size:12.5px; color:var(--muted); }
+  #cands .hook { margin:.6rem 0; }
+  #cands dl { display:grid; grid-template-columns:6.5rem 1fr; gap:.25rem .8rem; font-size:13.5px; margin:.6rem 0; }
+  #cands dt { color:var(--muted); } #cands dd { margin:0; white-space:pre-wrap; }
+  #cands .row { display:flex; gap:.4rem; margin-top:.7rem; }
+  .badge.rec { background:var(--fg); color:#fff; }
   .badge { font-size:10.5px; padding:0 .3rem; border-radius:3px; background:var(--soft); color:var(--muted); margin-left:.3rem; }
 </style>
 </head>
 <body>
 <header>
   <b id="site">편집기</b>
-  <nav class="modes"><button id="m-write" class="on">글쓰기</button><button id="m-study">공부방</button></nav>
+  <nav class="modes"><button id="m-scout">글감</button><button id="m-study">공부방</button><button id="m-write" class="on">글쓰기</button></nav>
   <span id="status">불러오는 중…</span>
   <button id="gbbtn" hidden>방명록</button>
   <button id="publish" class="primary" title="저장된 글을 GitHub에 올립니다. 1~2분 뒤 사이트에 반영됩니다.">발행</button>
@@ -101,6 +121,20 @@
   <div class="bar"><span class="path" id="purl">미리보기</span><button id="open">새 창</button></div>
   <iframe id="frame" title="미리보기"></iframe>
 </section>
+
+<div id="scout">
+  <div class="col side">
+    <button class="primary" id="srun">글감 찾기</button>
+    <input id="stopic" placeholder="주제 (비우면 최근 IP 판례·뉴스)">
+    <small id="sjob">이 컴퓨터의 Claude가 글감 스킬대로 원문을 열어 확인하고 후보를 저장합니다. 몇 분 걸립니다.</small>
+    <details><summary style="font-size:12.5px;cursor:pointer">다른 곳에서 찾은 결과 붙여 넣기</summary>
+      <textarea id="simport" rows="5" placeholder="글감 스킬 결과 JSON을 붙여 넣으세요" style="margin-top:.4rem"></textarea>
+      <button id="simportbtn" style="margin-top:.3rem">가져오기</button>
+    </details>
+    <ul id="rounds"></ul>
+  </div>
+  <div class="col"><div id="cands"><p class="empty" style="margin-top:30vh">아직 글감이 없습니다.<br><small>왼쪽 "글감 찾기"를 누르세요.</small></p></div></div>
+</div>
 
 <div id="study">
   <div class="col">
@@ -394,17 +428,77 @@ $("#tonote").onclick = async () => {
   await refresh(); setMode("write"); open(r.path);
 };
 
-// 글쓰기 ↔ 공부방
+// ── 글감함
+let scoutData = null, sround = null, spoll = null;
+const STATUS_LABEL = { new: "새 글감", carded: "공부 카드로 보냄", skipped: "넘김" };
+async function scoutLoad() {
+  scoutData = await api("/api/scout");
+  const j = scoutData.job;
+  $("#srun").disabled = !!j?.running || !scoutData.skill;
+  $("#srun").textContent = j?.running ? "찾는 중…" : "글감 찾기";
+  $("#sjob").innerHTML = !scoutData.skill ? "scout/SKILL.md (글감 스킬)가 없어 찾기를 쓸 수 없습니다. 붙여 넣기는 됩니다."
+    : j?.running ? `찾는 중입니다 (${new Date(j.started).toLocaleTimeString("ko-KR")} 시작). 원문을 여느라 몇 분 걸립니다. <a href="#" id="sstop">멈추기</a>`
+    : j?.ended ? `마지막 찾기: ${new Date(j.ended).toLocaleTimeString("ko-KR")} ${j.code === 0 ? "끝" : "실패"}<br>${esc((j.log || "").trim().split("\n").slice(-3).join(" "))}`
+    : "이 컴퓨터의 Claude가 글감 스킬대로 원문을 열어 확인하고 후보를 저장합니다. 몇 분 걸립니다.";
+  clearTimeout(spoll); if (j?.running) spoll = setTimeout(scoutLoad, 5000);
+  const rs = scoutData.rounds;
+  if (!sround || !rs.some((r) => r.file === sround)) sround = rs[0]?.file || null;
+  $("#rounds").innerHTML = rs.map((r) => { const n = r.candidates.filter((c) => (c.status || "new") === "new").length;
+    return `<li><a href="#" data-r="${esc(r.file)}" class="${r.file === sround ? "on" : ""}">${esc(r.date)} <span class="badge">${r.candidates.length}개${n ? ` · 새 ${n}` : ""}</span><small style="display:block;color:var(--muted);font-size:11px">${esc(r.file)}</small></a></li>`; }).join("");
+  scoutRender();
+}
+function scoutRender() {
+  const r = scoutData?.rounds.find((x) => x.file === sround);
+  if (!r) return;
+  const link = (u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, "").slice(0, 60))}</a>`;
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
+  $("#cands").innerHTML = (r.error ? `<p style="color:#b00">${esc(r.error)}</p>` : "") + (r.note ? `<p class="meta" style="font-size:12.5px;color:var(--muted)">${esc(r.note)}</p>` : "") +
+    [...r.candidates].sort((a, b) => (a.rank || 99) - (b.rank || 99)).map((c) => { const st = c.status || "new";
+      return `<div class="cand ${st === "new" ? "" : "done"}" data-id="${esc(c.id)}">
+      <div class="meta">${c.recommended ? '<span class="badge rec">추천</span> ' : ""}${esc(c.rank ? c.rank + "순위 · " : "")}${esc(c.type || "")} · ${esc(c.id || "")} <span class="badge">${STATUS_LABEL[st] || esc(st)}</span></div>
+      <h3>${esc(c.title || "(제목 없음)")}</h3>
+      ${c.hook ? `<p class="hook">${esc(c.hook)}</p>` : ""}
+      <dl>${row("사건", [c.court, c.case_no].filter(Boolean).join(" "))}${row("날짜", [c.decided && "선고 " + c.decided, c.event_date && "발생·게시 " + c.event_date, c.checked_at && "확인 " + c.checked_at].filter(Boolean).join(" · "))}${row("절차", c.procedure)}${row("판단", c.summary)}${row("실무 질문", c.practical_point)}${row("원문 쪽", [c.pdf, c.pages].filter(Boolean).join(" · "))}${row("미확인", c.uncertainty)}
+      ${(c.source_urls || []).length ? `<dt>원문</dt><dd>${c.source_urls.map(link).join("<br>")}</dd>` : ""}</dl>
+      <div class="row">${c.card ? `<button data-act="open">공부 카드 열기</button>` : `<button class="primary" data-act="card">공부 카드로 만들기</button>`}${st === "new" ? `<button data-act="skip">넘기기</button>` : st === "skipped" ? `<button data-act="undo">되살리기</button>` : ""}</div>
+    </div>`; }).join("");
+}
+$("#rounds").onclick = (e) => { const a = e.target.closest("a[data-r]"); if (a) { e.preventDefault(); sround = a.dataset.r; scoutLoad(); } };
+$("#scout").addEventListener("click", async (e) => {
+  if (e.target.id === "sstop") { e.preventDefault(); await api("/api/scout/stop", { method: "POST" }); return setTimeout(scoutLoad, 800); }
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const id = b.closest(".cand").dataset.id, r = scoutData.rounds.find((x) => x.file === sround), c = r.candidates.find((x) => x.id === id);
+  const mark = (status, card) => api("/api/scout/mark", { method: "POST", body: JSON.stringify({ file: sround, id, status, card }) });
+  if (b.dataset.act === "skip") { await mark("skipped"); return scoutLoad(); }
+  if (b.dataset.act === "undo") { await mark("new"); return scoutLoad(); }
+  if (b.dataset.act === "open") { setMode("study"); return sOpen(c.card); }
+  // 글감 → 공부 카드 (상태: 글감). 내 코멘트 칸은 비워 둡니다.
+  const news = c.kind ? c.kind === "news" : !c.case_no;
+  const src = (c.source_urls || []).join("\n"), more = [c.hook && "도입: " + c.hook, src && "원문:\n" + src, (c.pdf || c.pages) && "원문 쪽: " + [c.pdf, c.pages].filter(Boolean).join(" · "), c.uncertainty && "미확인: " + c.uncertainty].filter(Boolean).join("\n\n");
+  const card = { title: c.title || "", kind: news ? "news" : "case", court: c.court || "", caseNo: c.case_no || "", decided: c.decided || "", sourceUrl: (c.source_urls || [])[0] || "",
+    status: "글감", wiki: c.wiki || "", created: nowKst().slice(0, 10), comments: [],
+    sec: news ? { holding: c.hook || "", summary: c.summary || "", facts: [c.practical_point && "실무 질문: " + c.practical_point, more].filter(Boolean).join("\n\n") }
+              : { holding: c.practical_point || "", summary: c.summary || "", facts: [c.procedure && "절차: " + c.procedure, more].filter(Boolean).join("\n\n") } };
+  const res = await api("/api/study/new", { method: "POST", body: JSON.stringify({ content: cardText(card) }) });
+  await mark("carded", res.path); setMode("study"); await sOpen(res.path);
+  say("글감을 공부 카드로 옮겼습니다. 판결문을 읽으며 판시사항·판결요지를 다듬고 코멘트를 남기세요.");
+});
+$("#srun").onclick = async () => { try { await api("/api/scout/run", { method: "POST", body: JSON.stringify({ topic: $("#stopic").value.trim() }) }); } catch (e) { alert(e.message); } scoutLoad(); };
+$("#simportbtn").onclick = async () => { try { const r = await api("/api/scout/import", { method: "POST", body: JSON.stringify({ text: $("#simport").value }) }); $("#simport").value = ""; sround = r.file; scoutLoad(); say(`글감 ${r.count}개를 가져왔습니다.`); } catch (e) { alert("가져오기 실패: " + e.message); } };
+
+// 글감 ↔ 공부방 ↔ 글쓰기
 function setMode(m) {
-  document.body.classList.toggle("study", m === "study");
-  $("#m-write").classList.toggle("on", m === "write"); $("#m-study").classList.toggle("on", m === "study");
+  document.body.classList.toggle("study", m === "study"); document.body.classList.toggle("scout", m === "scout");
+  for (const k of ["write", "study", "scout"]) $("#m-" + k).classList.toggle("on", m === k);
   localStorage.setItem("mode", m);
   if (m === "study") sRefresh().then(() => { const l = localStorage.getItem("lastStudy"); if (l && !scur) sOpen(l).catch(() => {}); });
+  if (m === "scout") scoutLoad().catch((e) => say("오류: " + e.message));
 }
 $("#m-write").onclick = () => { sSave(); setMode("write"); };
 $("#m-study").onclick = () => setMode("study");
+$("#m-scout").onclick = () => { sSave(); setMode("scout"); };
 
-load().then(() => { if (localStorage.getItem("mode") === "study") setMode("study"); if (cfg.guestbook) { $("#gbbtn").hidden = false; $("#gbstatus").value = "pending"; gbLoad().catch(() => {}); } }).catch((e) => say("오류: " + e.message));
+load().then(() => { const m = localStorage.getItem("mode"); if (m === "study" || m === "scout") setMode(m); if (cfg.guestbook) { $("#gbbtn").hidden = false; $("#gbstatus").value = "pending"; gbLoad().catch(() => {}); } }).catch((e) => say("오류: " + e.message));
 </script>
 </body>
 </html>

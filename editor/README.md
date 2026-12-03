@@ -26,3 +26,12 @@ powershell -ExecutionPolicy Bypass -File editor\install-desktop.ps1
 ```
 
 아이콘을 두 번 누르면 편집기 서버가 뒤에서 켜지고, 주소창 없는 별도 창(Edge 앱 창)으로 편집기가 열립니다. 창을 닫으면 서버도 같이 꺼집니다. 서버 기록은 `editor/editor.log`에 남습니다.
+
+## 글감함
+
+머리의 `글감` 화면에서 "글감 찾기"를 누르면 이 컴퓨터의 Claude Code(`claude -p`)가 `scout/SKILL.md`(글감 탐색 스킬) 규칙대로 최근 IP 판례·뉴스를 원문으로 확인하고 `scout/YYYY-MM-DD-candidates.json`에 후보를 저장합니다. 몇 분 걸립니다.
+
+- 후보마다 사건·날짜·판단·실무 질문·원문 링크·미확인 사항이 보입니다.
+- `공부 카드로 만들기`: 공부방에 상태 "글감"인 카드를 만들고 엽니다. 그다음은 공부방 → 글쓰기 흐름 그대로입니다.
+- 다른 곳(Claude 앱 등)에서 스킬을 돌린 결과 JSON은 "붙여 넣기"로 가져올 수 있습니다.
+- `scout/`는 `.gitignore`에 있어 공개 저장소에 올라가지 않습니다. 스킬 파일도 내 컴퓨터에만 둡니다.
