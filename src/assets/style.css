@@ -189,3 +189,4 @@ ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; lin
 .bilingual .en p { margin: 0 0 1rem; }
 .about-head h1 { margin-bottom: .3rem; }
 .about-head p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.signed { color: var(--muted); font-size: .9rem; }
