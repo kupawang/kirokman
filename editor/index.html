@@ -657,13 +657,22 @@ const STAR = (fill) => `<svg viewBox="0 0 24 24"><defs><linearGradient id="g${fi
 let rcur = null, rpoll = null, rjobId = null;
 const KIND = { Book: "책", Movie: "영화", TVSeries: "드라마" };
 async function rList() {
-  const items = await api("/api/reviews"); const g = {};
+  const [items, tmps] = await Promise.all([api("/api/reviews"), api("/api/review/tmps").catch(() => [])]); const g = {};
   for (const r of items) (g[String(r.date).slice(0, 7).replace("-", ".")] ||= []).push(r);
   $("#rlist").innerHTML = items.length ? Object.entries(g).map(([m, rs]) => `<h4>${esc(m)}</h4><div class="grid">${rs.map((r) =>
     `<a href="#" data-p="${esc(r.path)}" class="${rcur?.path === r.path ? "on" : ""}" title="${esc(r.title)} ${esc(r.rating)}">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : ""}<span>${esc(r.title)}${r.draft ? " (초안)" : ""}</span></a>`).join("")}</div>`).join("")
     : `<small style="display:block;margin-top:1rem">아직 리뷰가 없습니다.</small>`;
+  if (tmps.length) $("#rlist").insertAdjacentHTML("afterbegin", `<h4>찾아 두고 아직 저장 안 함</h4><div class="grid">${tmps.map((t) =>
+    `<a href="#" data-tmp="${esc(t.id)}" class="${rcur?.tmp === t.id ? "on" : ""}" title="${esc(t.title)}">${t.poster ? `<img src="${esc(t.poster)}" alt="">` : ""}<span>${esc(t.title)}</span></a>`).join("")}</div>`);
 }
-$("#rlist").onclick = async (e) => { const a = e.target.closest("a[data-p]"); if (!a) return; e.preventDefault();
+async function rLoadTmp(id) {
+  const t = await api("/api/review/tmp?id=" + id); if (!t.info) return;
+  rcur = { path: null, tmp: id, poster: t.poster, fields: { ...t.info }, rating: 0, date: "", comment: "", draft: false };
+  rForm(t.info.alternatives || [], t.info.note || ""); rList();
+  if (!t.poster) $("#rmsg").textContent = "포스터를 못 받았습니다. 그림을 왼쪽 칸에 끌어다 놓으세요.";
+}
+$("#rlist").onclick = async (e) => { const tm = e.target.closest("a[data-tmp]"); if (tm) { e.preventDefault(); return rLoadTmp(tm.dataset.tmp); }
+  const a = e.target.closest("a[data-p]"); if (!a) return; e.preventDefault();
   const r = (await api("/api/reviews")).find((x) => x.path === a.dataset.p); if (!r) return;
   rcur = { path: r.path, tmp: null, poster: r.poster, fields: { title: r.fm.work || r.fm.title, original: r.fm.original, workType: r.fm.workType, creator: r.fm.creator, year: r.fm.year, info: r.fm.info, sourceUrl: r.fm.sourceUrl, posterSource: r.fm.posterSource, slug: r.path.replace(/^.*\/\d{4}-\d{2}-\d{2}-|\.md$/g, "") },
     rating: Number(r.fm.rating) || 0, date: r.fm.date, comment: r.fm.comment || "", draft: r.draft };
@@ -727,9 +736,7 @@ async function rJob(id) {
   $("#rfind").disabled = false;
   const t = await api("/api/review/tmp?id=" + id);
   if (!t.info) return $("#rjob").insertAdjacentHTML("beforeend", "<br>정보 파일을 만들지 못했습니다. 다시 찾거나 직접 입력하세요.");
-  rcur = { path: null, tmp: id, poster: t.poster, fields: { ...t.info }, rating: 0, date: "", comment: "", draft: false };
-  rForm(t.info.alternatives || [], t.info.note || "");
-  if (!t.poster) $("#rmsg").textContent = "포스터를 못 받았습니다. 그림을 왼쪽 칸에 끌어다 놓으세요.";
+  await rLoadTmp(id);
 }
 $("#rfind").onclick = async () => {
   const q = $("#rq").value.trim(); if (!q) return $("#rq").focus();

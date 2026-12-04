@@ -275,6 +275,7 @@ function saveReview(b) {
     `poster: ${poster}`, `posterSource: ${yq(f.posterSource)}`, `sourceUrl: ${yq(f.sourceUrl)}`, `rating: ${rating}`, `comment: ${yq(b.comment)}`,
     ...(b.draft ? ["draft: true"] : []), "---", ""].join("\n");
   fs.writeFileSync(abs, fm + body);
+  if (b.tmp) fs.rmSync(path.join(RTMP, reviewTmp(b.tmp).id), { recursive: true, force: true }); // 저장했으니 임시 폴더 정리
   return { path: rel(abs), url: urlOf(abs, { section: "reviews" }) };
 }
 
@@ -372,6 +373,11 @@ const server = http.createServer(async (req, res) => {
       if (!String(query || "").trim()) return send(res, 400, { error: "작품 이름을 적어 주세요" });
       if ([...jobs.values()].some((j) => j.action === "review" && j.running)) return send(res, 409, { error: "다른 작품을 찾는 중입니다" });
       return send(res, 200, jobView(startReviewJob(String(query).trim(), kind)));
+    }
+    if (req.method === "GET" && p === "/api/review/tmps") {
+      // 찾아 두고 아직 저장하지 않은 작품(편집기를 닫았다 열어도 이어서)
+      const ids = fs.existsSync(RTMP) ? fs.readdirSync(RTMP).filter((d) => /^r[a-z0-9]+$/.test(d) && fs.existsSync(path.join(RTMP, d, "info.json"))).sort().reverse().slice(0, 8) : [];
+      return send(res, 200, ids.map((id) => { const t = reviewTmp(id); return { id, title: t.info?.title || "", poster: t.poster }; }));
     }
     if (req.method === "GET" && p === "/api/review/tmp") { const t = reviewTmp(u.searchParams.get("id")); return send(res, 200, { id: t.id, info: t.info, poster: t.poster }); }
     if (req.method === "POST" && p === "/api/review/poster") {
