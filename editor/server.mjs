@@ -507,8 +507,10 @@ const server = http.createServer(async (req, res) => {
       const branch = (await run("git", ["rev-parse", "--abbrev-ref", "HEAD"])).out;
       if (branch !== "main") return send(res, 400, { error: `지금 브랜치가 ${branch}입니다. main에서만 발행합니다.` });
       for (const args of [["add", "--", "src"], ["commit", "-m", message || `글 업데이트 ${today()}`], ["pull", "--rebase", "--autostash"], ["push"]]) {
+        // 올릴 글이 없으면 commit은 건너뜁니다(편집기 코드처럼 src 밖 파일이 바뀌어 있어도).
+        if (args[0] === "commit" && !(await run("git", ["diff", "--cached", "--name-only"])).out) { steps.push({ step: "git commit", ok: true, out: "새로 올릴 글 없음" }); continue; }
         const r = await run("git", args); steps.push({ step: `git ${args[0]}`, ...r });
-        if (!r.ok && !(args[0] === "commit" && /nothing to commit/.test(r.out))) return send(res, 500, { error: `git ${args[0]} 실패`, steps });
+        if (!r.ok) return send(res, 500, { error: `git ${args[0]} 실패`, steps });
       }
       return send(res, 200, { ok: true, steps });
     }
