@@ -14,6 +14,54 @@ eleventyComputed:
 <p class="crumbs"><a href="/notes/">노트</a></p>
 <h1>{{ sec.name }}</h1>
 <p class="lede">{{ sec.blurb }}</p>
-{% if items.length %}
+{% if items.length and sec.key == "reviews" %}
+{# 리뷰 페이지: 본 달별 포스터 목록. 포스터에 마우스를 올리면 팝업(기본 정보·별점·코멘트) #}
+{% set groups = items | byMonth %}{% asyncEach g in groups %}
+<section class="month">
+<h2 class="month-title">{{ g.month }}</h2>
+<div class="posters">{% asyncEach p in g.items %}
+<a class="poster-card" href="{{ p.url }}" aria-describedby="pop-{{ p.fileSlug }}">
+<span class="poster">{% poster p, "6.5rem" %}</span>
+<span class="pop" id="pop-{{ p.fileSlug }}" role="tooltip">
+<strong class="pop-title">{{ p.data.work or p.data.title }}</strong>
+{% if p.data.original and p.data.original != (p.data.work or p.data.title) %}<span class="pop-orig">{{ p.data.original }}</span>{% endif %}
+<span class="pop-meta">{{ p.data.workType | workKind }}{% if p.data.year %} · {{ p.data.year }}{% endif %}{% if p.data.creator %} · {{ p.data.creator }}{% endif %}</span>
+{% if p.data.info %}<span class="pop-meta">{{ p.data.info }}</span>{% endif %}
+{% if p.data.rating %}<span class="pop-rate"><span class="star1" aria-hidden="true"></span>{{ p.data.rating }}</span>{% endif %}
+{% if p.data.comment %}<span class="pop-comment">{{ p.data.comment }}</span>{% endif %}
+<span class="pop-date">{{ p.date | isoDate | replace("-", ".") }} 봄</span>
+</span>
+</a>{% endeach %}
+</div>
+</section>
+{% endeach %}
+<script>
+/* 팝업을 포스터 바로 위에 띄우되, 화면 밖으로 나가면 옆·아래로 비켜 줍니다. 터치 화면은 한 번 누르면 팝업, 두 번 누르면 이동. */
+(() => {
+  const cards = document.querySelectorAll(".poster-card");
+  const place = (card) => {
+    const pop = card.querySelector(".pop"); if (!pop) return;
+    pop.style.left = "0px"; pop.style.top = "0px"; card.classList.add("open");
+    const c = card.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, m = 12;
+    let x = c.left + c.width / 2 - w / 2;
+    x = Math.max(m, Math.min(x, document.documentElement.clientWidth - w - m));
+    let y = c.top - h - 8;
+    if (y < m) y = c.bottom + 8;
+    pop.style.left = (x - c.left) + "px"; pop.style.top = (y - c.top) + "px";
+  };
+  const close = (card) => card.classList.remove("open");
+  cards.forEach((card) => {
+    card.addEventListener("mouseenter", () => place(card));
+    card.addEventListener("mouseleave", () => close(card));
+    card.addEventListener("focus", () => place(card));
+    card.addEventListener("blur", () => close(card));
+    card.addEventListener("touchend", (e) => {
+      if (!card.classList.contains("open")) { e.preventDefault(); cards.forEach(close); place(card); }
+    });
+  });
+  document.addEventListener("touchstart", (e) => { if (!e.target.closest(".poster-card")) cards.forEach(close); }, { passive: true });
+})();
+</script>
+{% elif items.length %}
 {% include "partials/rows.njk" %}
 {% else %}<p class="empty">아직 글이 없습니다.</p>{% endif %}

@@ -83,6 +83,32 @@ export default function (eleventyConfig) {
     return `<a class="thumb" href="${p.url}" title="${p.data.title}">${html}</a>`;
   });
 
+  // 리뷰 포스터: 책 표지·영화/드라마 포스터를 2:3 칸에 맞는 작은 그림으로 만듭니다(머리말 poster).
+  eleventyConfig.addAsyncShortcode("poster", async (p, sizes = "7.5rem") => { try {
+    const src = p.data.poster;
+    const alt = `${p.data.work || p.data.title} ${p.data.workType === "Book" ? "표지" : "포스터"}`;
+    const file = src ? path.resolve(path.dirname(p.inputPath), src) : "";
+    if (!file || !fs.existsSync(file)) return `<span class="poster-blank">${p.data.work || p.data.title}</span>`;
+    const meta = await Image(file, {
+      widths: [240, 400], formats: ["webp", "jpeg"],
+      outputDir: "_site/img/posters/", urlPath: "/img/posters/",
+      transformOnRequest: false
+    });
+    return Image.generateHTML(meta, { alt, loading: "lazy", decoding: "async", sizes, "eleventy:ignore": "" });
+  } catch (e) { console.error("[poster]", e); return ""; } });
+  // 별점: 노란 별 다섯 칸, 0.5 단위 (CSS .rate 가 그림)
+  eleventyConfig.addFilter("rate", (n) => {
+    const v = Math.max(0, Math.min(5, Math.round(Number(n) * 2) / 2));
+    return `<span class="rate" style="--r:${v}" role="img" aria-label="별점 5점 만점에 ${v}점"></span>`;
+  });
+  // 리뷰를 본 달(YYYY.MM)별로 묶기, 최근 달 먼저
+  eleventyConfig.addFilter("byMonth", (arr) => {
+    const m = new Map();
+    for (const p of arr || []) { const d = toDate(p.date); const k = `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}`; if (!m.has(k)) m.set(k, []); m.get(k).push(p); }
+    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([month, items]) => ({ month, items }));
+  });
+  eleventyConfig.addFilter("workKind", (t) => ({ Book: "책", Movie: "영화", TVSeries: "드라마", Article: "글" })[t] || "");
+
   // 날짜
   const toDate = (d) => (d instanceof Date ? d : new Date(d));
   eleventyConfig.addFilter("isoDate", (d) => toDate(d).toISOString().slice(0, 10));

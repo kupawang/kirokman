@@ -6,8 +6,19 @@ layout: layouts/base.njk
 <article class="entry">
   <header class="entry-head">
     <h1>{{ title }}</h1>
-    {% if rating %}<p class="rating" aria-label="별점 5점 만점에 {{ rating }}점">{{ rating | stars }} <span>{{ rating }}/5{% if work %} · {{ work }}{% endif %}{% if creator %} · {{ creator }}{% endif %}</span></p>{% endif %}
-    <p class="meta"><time datetime="{{ page.date | isoDate }}">{{ page.date | koDate }}</time><span class="dot">·</span><a href="/notes/{{ section }}/">{{ sec.name if sec else section }}</a></p>
+    {% if section == "reviews" %}
+    <div class="review-head">
+      <span class="poster">{% poster collections.notes | findBy("url", page.url), "8rem" %}</span>
+      <div>
+        {% if original and original != (work or title) %}<p class="pop-orig">{{ original }}</p>{% endif %}
+        <p class="pop-meta">{{ workType | workKind }}{% if year %} · {{ year }}{% endif %}{% if creator %} · {{ creator }}{% endif %}</p>
+        {% if info %}<p class="pop-meta">{{ info }}</p>{% endif %}
+        {% if rating %}<p class="review-rate">{{ rating | rate | safe }} <b>{{ rating }}</b></p>{% endif %}
+        {% if comment %}<p class="review-comment">{{ comment }}</p>{% endif %}
+      </div>
+    </div>
+    {% elif rating %}<p class="rating" aria-label="별점 5점 만점에 {{ rating }}점">{{ rating | stars }} <span>{{ rating }}/5{% if work %} · {{ work }}{% endif %}{% if creator %} · {{ creator }}{% endif %}</span></p>{% endif %}
+    <p class="meta"><time datetime="{{ page.date | isoDate }}">{{ page.date | koDate }}</time>{% if section == "reviews" %} 봄{% endif %}<span class="dot">·</span><a href="/notes/{{ section }}/">{{ sec.name if sec else section }}</a></p>
   </header>
   {% if caseNo %}
   <dl class="case-card">

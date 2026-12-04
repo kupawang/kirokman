@@ -1,6 +1,7 @@
 ---
 title: (예시) 어떤 책의 별점 리뷰
 section: reviews
+draft: true
 date: 2026-12-01
 rating: 4
 work: 책 제목
