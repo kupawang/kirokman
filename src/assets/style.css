@@ -4,10 +4,10 @@
   바탕: 옛날 갱지 같은 회색 종이 질감, 영어는 회색 (2026-12-03 Eugene)
 */
 :root {
-  --bg: #f8f7f4; --fg: #1a1a18; --soft: #34332f; --muted: #77756e; --faint: #9c9991; --line: #e4e2db;
+  --bg: #f2f4f6; --fg: #1a1a18; --soft: #34332f; --muted: #77756e; --faint: #9c9991; --line: #e1e4e8;
   --en: #8a877f; /* 영어 번역 */
   /* 갱지 결: 아주 옅은 섬유 무늬 */
-  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .33 0 0 0 0 .28 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.10'/%3E%3C/svg%3E");
+  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .30 0 0 0 0 .32 0 0 0 0 .36 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.10'/%3E%3C/svg%3E");
   --font: "Noto Sans KR", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --w: 40rem;
@@ -190,3 +190,55 @@ ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; lin
 .about-head h1 { margin-bottom: .3rem; }
 .about-head p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
 .signed { color: var(--muted); font-size: .9rem; }
+
+/* ── 리뷰: 포스터 진열대 (2026-12-05 Eugene) ── */
+:root { --star: #f5b400; --star-off: #d3d8de;
+  --star-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z'/%3E%3C/svg%3E"); }
+@media (prefers-color-scheme: dark) { :root { --star-off: #45484d; } }
+/* 별 다섯 칸: 회색 바탕 위에 노란 별을 점수만큼(0.5 단위) 칠함 */
+.rate { --r: 0; --s: .82rem; position: relative; display: inline-block; width: calc(var(--s) * 5); height: var(--s); vertical-align: -.08em;
+  background: var(--star-off); -webkit-mask: var(--star-svg) left / var(--s) var(--s) repeat-x; mask: var(--star-svg) left / var(--s) var(--s) repeat-x; }
+.rate::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--s) * var(--r)); background: var(--star); }
+.star1 { display: inline-block; width: .95em; height: .95em; margin-right: .25em; vertical-align: -.12em; background: var(--star);
+  -webkit-mask: var(--star-svg) center / contain no-repeat; mask: var(--star-svg) center / contain no-repeat; }
+
+.poster { display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 3px; background: var(--line);
+  box-shadow: 0 1px 2px rgba(20, 24, 30, .12), 0 3px 10px rgba(20, 24, 30, .08); }
+.poster picture, .poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.poster-blank { display: flex; align-items: center; justify-content: center; height: 100%; padding: .5rem; text-align: center; font-size: .8rem; color: var(--muted); }
+
+/* 첫 화면: 옆으로 넘기는 한 줄. 오른쪽 끝을 살짝 흐리게 해서 더 있다는 걸 보여 줌 */
+.shelf { display: flex; gap: .85rem; overflow-x: auto; scroll-snap-type: x proximity; padding: .3rem .1rem .9rem; margin: 0 -.1rem;
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent; -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+.shelf:focus-visible { outline: 1px dashed var(--faint); outline-offset: 4px; }
+.shelf-item { flex: 0 0 7.5rem; scroll-snap-align: start; text-decoration: none; display: grid; gap: .45rem; justify-items: start; }
+.shelf-item:last-child { margin-right: 2rem; }
+.shelf-item:hover .poster { transform: translateY(-2px); }
+.shelf-item .poster { width: 100%; transition: transform .15s ease; }
+
+/* 리뷰 페이지: 본 달별 포스터 */
+.month { margin: 2rem 0 0; }
+.month-title { font-size: 1.15rem; font-weight: 500; margin: 0 0 .7rem; letter-spacing: .02em; }
+.posters { display: grid; grid-template-columns: repeat(auto-fill, 5.9rem); gap: 1rem .75rem; }
+.poster-card { position: relative; display: block; text-decoration: none; }
+.poster-card:focus-visible { outline: none; }
+.poster-card:focus-visible .poster { outline: 2px solid var(--fg); outline-offset: 2px; }
+.pop { position: absolute; z-index: 20; width: max-content; max-width: min(17rem, calc(100vw - 24px)); display: grid; gap: .2rem;
+  padding: .75rem .9rem .7rem; border-radius: 8px; background: var(--bg); border: 1px solid var(--line);
+  box-shadow: 0 8px 28px rgba(20, 24, 30, .16); font-size: .82rem; line-height: 1.5; color: var(--fg);
+  visibility: hidden; opacity: 0; transform: translateY(4px); transition: opacity .12s ease, transform .12s ease; pointer-events: none; }
+.poster-card.open .pop { visibility: visible; opacity: 1; transform: none; }
+.pop-title { font-size: .95rem; font-weight: 700; }
+.pop-orig, .pop-meta, .pop-date { color: var(--muted); }
+.pop-orig { font-size: .78rem; }
+.pop-rate { font-weight: 700; margin-top: .15rem; }
+.pop-comment { margin-top: .3rem; padding-top: .45rem; border-top: 1px solid var(--line); color: var(--soft);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pop-date { font-size: .74rem; margin-top: .2rem; }
+@media (prefers-reduced-motion: reduce) { .pop, .shelf-item .poster { transition: none; } }
+.review-head { display: grid; grid-template-columns: 8rem 1fr; gap: 1.1rem; align-items: start; margin: 1rem 0 .6rem; }
+.review-head p { margin: 0 0 .15rem; font-size: .9rem; }
+.review-rate { margin-top: .5rem !important; } .review-rate .rate { --s: 1rem; } .review-rate b { margin-left: .3rem; }
+.review-comment { margin-top: .6rem !important; color: var(--soft); font-size: 1rem !important; }
+@media (max-width: 30rem) { .posters { grid-template-columns: repeat(4, 1fr); gap: .8rem .55rem; } .shelf-item { flex-basis: 6.6rem; } }
