@@ -13,7 +13,7 @@
   body { background:var(--bg); color:var(--fg); font:400 14px/1.5 var(--font); display:grid;
     grid-template-columns: 16rem minmax(22rem,1fr) minmax(22rem,1fr); grid-template-rows: auto 1fr; }
   header { grid-column:1/-1; display:flex; align-items:center; gap:.8rem; padding:.55rem 1rem; border-bottom:1px solid var(--line); }
-  header b { font-weight:800; margin-right:auto; }
+  header > b { font-weight:800; margin-right:auto; }
   button, select, input { font:inherit; }
   button { border:1px solid var(--line); background:#fff; padding:.3rem .75rem; border-radius:4px; cursor:pointer; }
   button:hover { border-color:#bbb; }
@@ -45,10 +45,18 @@
   dialog input, dialog select { width:100%; padding:.35rem .5rem; border:1px solid var(--line); border-radius:4px; }
   dialog .row { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
   pre.log { white-space:pre-wrap; font-size:12px; background:var(--soft); padding:.6rem; border-radius:4px; max-height:16rem; overflow:auto; }
-  .modes { display:flex; gap:0; margin-right:auto; }
-  .modes button { border-radius:0; } .modes button:first-child { border-radius:4px 0 0 4px; } .modes button:last-child { border-radius:0 4px 4px 0; border-left:0; }
-  .modes button.on { background:var(--fg); color:#fff; border-color:var(--fg); }
-  header b { margin-right:1rem !important; }
+  .modes { display:flex; gap:1.2rem; align-items:center; margin-right:auto; }
+  .modes .flow { display:flex; align-items:center; gap:.15rem; }
+  .modes i { color:#bbb; font-style:normal; font-size:18px; padding:0 .1rem; }
+  .modes button { display:grid; text-align:left; line-height:1.25; padding:.3rem .75rem; border-color:transparent; background:transparent; border-radius:6px; }
+  .modes button b { font-weight:700; font-size:13.5px; }
+  .modes button small { font-size:11px; color:var(--muted); }
+  .modes button:hover { background:var(--soft); border-color:transparent; }
+  .modes button.on { background:var(--fg); color:#fff; }
+  .modes button.on small { color:#ccc; }
+  .modes .solo { border-left:1px solid var(--line); border-radius:0 6px 6px 0; padding-left:1rem; }
+  .modes .solo.on { border-radius:6px; }
+  header > b { margin-right:1rem !important; }
   #study { display:none; grid-column:1/-1; grid-template-columns:16rem minmax(24rem,1.3fr) minmax(20rem,1fr); min-height:0; }
   body.study > aside, body.study > main, body.study > section.preview { display:none; }
   body.study #study { display:grid; }
@@ -145,7 +153,14 @@
 <body>
 <header>
   <b id="site">편집기</b>
-  <nav class="modes"><button id="m-scout">글감</button><button id="m-study">공부방</button><button id="m-write" class="on">글쓰기</button><button id="m-reviews">리뷰</button></nav>
+  <nav class="modes" aria-label="하는 일">
+    <span class="flow">
+      <button id="m-scout"><b>① 글감 찾기</b><small>새 판례·뉴스 후보</small></button><i>›</i>
+      <button id="m-study"><b>② 공부하기</b><small>원문 읽고 Claude에게 묻기</small></button><i>›</i>
+      <button id="m-write" class="on"><b>③ 글쓰기·발행</b><small>사이트의 모든 글</small></button>
+    </span>
+    <button id="m-reviews" class="solo"><b>리뷰 남기기</b><small>본 책·영화·드라마</small></button>
+  </nav>
   <span id="status">불러오는 중…</span>
   <button id="gbbtn" hidden>방명록</button>
   <button id="publish" class="primary" title="저장된 글을 GitHub에 올립니다. 1~2분 뒤 사이트에 반영됩니다.">발행</button>
@@ -158,7 +173,7 @@
 
 <main>
   <div class="bar">
-    <span class="path" id="path">왼쪽에서 글을 고르거나 새 글을 만드세요</span>
+    <span class="path" id="path">③ 사이트에 올라가는 모든 글(생각·만들기·판례 노트·위키·리뷰)을 여기서 고치고 발행합니다. 왼쪽에서 글을 고르세요.</span>
     <label class="draft"><input type="checkbox" id="draft"> 초안</label>
     <button id="photo" disabled>사진 넣기</button>
     <button id="save" disabled>저장 <small>Ctrl+S</small></button>
@@ -183,7 +198,7 @@
     </details>
     <ul id="rounds"></ul>
   </div>
-  <div class="col"><div id="cands"><p class="empty" style="margin-top:30vh">아직 글감이 없습니다.<br><small>왼쪽 "글감 찾기"를 누르세요.</small></p></div></div>
+  <div class="col"><div id="cands"><p class="empty" style="margin-top:28vh"><b>① 글감 찾기</b><br>Claude가 최근 판례·뉴스에서 글로 쓸 만한 후보를 모아 옵니다.<br><small>왼쪽 "글감 찾기"를 누르세요. 마음에 드는 후보는 "공부 카드로 만들기"를 누르면 ② 공부하기로 넘어갑니다.</small></p></div></div>
 </div>
 
 <div id="reviews">
@@ -211,7 +226,7 @@
     <div class="jobbox" id="sjobbox" hidden></div>
     <div class="pane" id="p-src" hidden></div>
     <div class="pane md" id="p-know" hidden></div>
-    <div class="card" id="scard"><p class="empty" style="margin-top:30vh">왼쪽에서 카드를 고르거나 새 카드를 만드세요.<br><small>판례·뉴스를 판례요강처럼 정리하고, 내 코멘트를 쌓아 두는 곳입니다.<br>공부방은 내 컴퓨터에만 저장되고 사이트·GitHub에 올라가지 않습니다.</small></p></div></div>
+    <div class="card" id="scard"><p class="empty" style="margin-top:28vh"><b>② 공부하기</b><br>판례·뉴스 한 건을 카드로 깊게 공부합니다. 원문 가져오기, 관련 지식 모으기, Claude에게 묻기.<br><small>다 공부하면 "Claude가 초안 쓰기"를 누르세요. 초안은 ③ 글쓰기·발행에서 다듬어 올립니다.</small></p></div></div>
   <div class="col" id="sright"><div class="tabs" id="rtabs" hidden><button data-r="chat" class="on">Claude에게 묻기</button><button data-r="mine">내 코멘트</button></div>
     <div class="chat" id="schat" hidden>
       <div id="chatlog"></div>
