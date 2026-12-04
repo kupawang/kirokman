@@ -318,7 +318,8 @@ const slugOf = (file) => path.basename(file, ".md").replace(/^\d{4}-\d{2}-\d{2}-
 const noteFolder = (abs) => { const r = path.relative(path.join(SRC, "notes"), abs).split(path.sep); return r.length > 1 ? r[0] : ""; };
 const urlOf = (abs, fm) => abs.includes(`${path.sep}wiki${path.sep}`) ? `/wiki/${slugOf(abs)}/` : `/notes/${fm.section || noteFolder(abs) || "thoughts"}/${slugOf(abs)}/`;
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
-const run = (cmd, args) => new Promise((ok) => execFile(cmd, args, { cwd: ROOT, shell: isWin, maxBuffer: 4e6 }, (err, stdout, stderr) =>
+// git은 셸 없이 바로 실행합니다(Windows에서 셸을 거치면 띄어쓰기 있는 기록 메모가 쪼개져 commit이 실패함).
+const run = (cmd, args) => new Promise((ok) => execFile(cmd, args, { cwd: ROOT, shell: false, windowsHide: true, maxBuffer: 4e6 }, (err, stdout, stderr) =>
   ok({ ok: !err, out: `${stdout || ""}${stderr || ""}`.trim() })));
 
 const listPosts = () => [...walk(path.join(SRC, "wiki")), ...walk(path.join(SRC, "notes"))].map((abs) => {
