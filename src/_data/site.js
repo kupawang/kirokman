@@ -45,7 +45,7 @@ export default {
     { key: "practice", name: "실무" }
   ],
   noteSections: [
-    { key: "reviews", name: "리뷰", blurb: "책·영화·글에 어쩌다 매긴 별점과 짧은 감상" },
+    { key: "reviews", name: "리뷰", blurb: "책·영화·글에 매긴 별점과 어쩌다 짧은 감상" },
     { key: "making", name: "만들기", blurb: "목공·3D 프린팅 등 만드는 과정" },
     { key: "thoughts", name: "생각", blurb: "그 밖의 메모" },
     { key: "cases", name: "판례 노트", blurb: "새로 나온 판결·심결을 짧게 정리하고 실무에서 왜 중요한지 덧붙입니다" },
