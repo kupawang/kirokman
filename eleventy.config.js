@@ -40,6 +40,7 @@ export default function (eleventyConfig) {
 
   eleventyConfig.addPassthroughCopy("src/assets");
   eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers" });
+  eleventyConfig.addPassthroughCopy({ "src/favicon.ico": "favicon.ico" });
   eleventyConfig.ignores.add("src/_lib/**");
 
   // 사진 캡션: 한 줄에 사진만 있고 따옴표 제목이 붙으면 <figure>와 회색 캡션으로 바꿉니다.
