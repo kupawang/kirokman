@@ -221,7 +221,8 @@ ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; lin
 .month { margin: 2rem 0 0; }
 .month-title { font-size: 1.15rem; font-weight: 500; margin: 0 0 .7rem; letter-spacing: .02em; }
 .posters { display: grid; grid-template-columns: repeat(auto-fill, 5.9rem); gap: 1rem .75rem; }
-.poster-card { position: relative; display: block; text-decoration: none; }
+.poster-card { position: relative; display: block; cursor: default; outline: none; }
+.poster-card.hit .poster { outline: 2px solid var(--star); outline-offset: 3px; }
 .poster-card:focus-visible { outline: none; }
 .poster-card:focus-visible .poster { outline: 2px solid var(--fg); outline-offset: 2px; }
 .pop { position: absolute; z-index: 20; width: max-content; max-width: min(17rem, calc(100vw - 24px)); display: grid; gap: .2rem;

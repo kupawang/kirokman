@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import crypto from "node:crypto";
 import site from "../src/_data/site.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -100,7 +101,8 @@ function startScout(topic) {
   const add = (b) => { job.log += b.toString("utf8"); };
   proc.stdout.on("data", add); proc.stderr.on("data", add);
   proc.on("error", (e) => { add(Buffer.from("\n실행 실패: " + e.message)); job.running = false; });
-  proc.on("close", (code) => { job.running = false; job.code = code; job.ended = new Date().toISOString(); fs.writeFileSync(path.join(SCOUT, "last-run.log"), job.log); });
+  const t0 = Date.now();
+  proc.on("close", (code) => { job.running = false; job.code = code; job.ended = new Date().toISOString(); fs.writeFileSync(path.join(SCOUT, "last-run.log"), job.log); try { prepAfterScout(t0); } catch {} });
   proc.stdin.end(prompt);
 }
 
@@ -190,6 +192,96 @@ function startStudyJob(card, action, question) {
 }
 const jobView = (j) => j && { id: j.id, card: j.card, action: j.action, running: j.running, code: j.code, seconds: Math.round((Date.now() - j.started) / 1000), text: j.text.slice(-12000), activity: j.activity.slice(-40), result: j.result, error: j.running ? "" : j.error.slice(-2000) };
 
+
+// ── 글감 자료 미리 받기: 글감 찾기가 끝나면 후보마다 원문·그림·관련 지식을 뒤에서 미리 받아 둡니다.
+//    scout/files/<키>/ (원문.pdf, 원문.txt, 요강.json, 관련지식.md, 그림.json, images/, prep.json)
+//    공부 카드로 만들면 이 폴더가 그대로 카드 자료 폴더(study/<카드>.files/)로 복사됩니다.
+const PREP = path.join(SCOUT, "files");
+const prepKey = (file, id) => crypto.createHash("sha1").update(`${file}|${id}`).digest("hex").slice(0, 12);
+const prepDir = (key) => { if (!/^[0-9a-f]{12}$/.test(key || "")) throw new Error("잘못된 키"); return path.join(PREP, key); };
+const prepState = (key) => readJson(path.join(prepDir(key), "prep.json"), null);
+const prepWrite = (key, st) => { fs.mkdirSync(prepDir(key), { recursive: true }); fs.writeFileSync(path.join(prepDir(key), "prep.json"), JSON.stringify(st, null, 2)); };
+const prepQueue = []; let prepRunning = null;
+function readRounds() {
+  const files = fs.existsSync(SCOUT) ? fs.readdirSync(SCOUT).filter((f) => /candidates.*\.json$/.test(f)).sort().reverse() : [];
+  const rounds = files.map((f) => { try { const j = JSON.parse(fs.readFileSync(path.join(SCOUT, f), "utf8")); return { file: f, date: j.date || f.slice(0, 10), note: j.note || "", candidates: Array.isArray(j) ? j : j.candidates || [] }; } catch (e) { return { file: f, date: f.slice(0, 10), error: "읽을 수 없는 파일: " + e.message, candidates: [] }; } });
+  rounds.push(...jeongstarRounds());
+  return rounds;
+}
+// 자료 폴더 안의 그림 목록(그림.json). 없는 파일은 빼고 돌려줍니다.
+const imagesOf = (dir) => (readJson(path.join(dir, "그림.json"), []) || []).filter((x) => x && x.file && fs.existsSync(path.join(dir, x.file)) && imgType(path.join(dir, x.file)));
+function prepView(file, c) {
+  const key = prepKey(file, c.id), d = path.join(PREP, key), st = readJson(path.join(d, "prep.json"), null);
+  if (!st) return { key };
+  const imgs = imagesOf(d);
+  return { key, status: st.status, activity: (st.activity || []).slice(-3), seconds: st.started ? Math.round(((st.ended ? Date.parse(st.ended) : Date.now()) - Date.parse(st.started)) / 1000) : 0,
+    pdf: fs.existsSync(path.join(d, "원문.pdf")), text: fs.existsSync(path.join(d, "원문.txt")), know: fs.existsSync(path.join(d, "관련지식.md")),
+    images: imgs.length, thumbs: imgs.slice(0, 4).map((x) => ({ url: `/api/scout/img?key=${key}&f=${encodeURIComponent(x.file)}`, caption: x.caption || "" })), summary: st.summary || "" };
+}
+function prepPrompt(c, dir) {
+  const info = JSON.stringify({ title: c.title, kind: c.kind, court: c.court, case_no: c.case_no, decided: c.decided, summary: c.summary, practical_point: c.practical_point, source_urls: c.source_urls, hook: c.hook }, null, 1);
+  return `${STUDY_RULES}
+
+글감 후보: ${info}
+자료 폴더: ${dir}/ (이 폴더 밖에는 아무것도 쓰지 않습니다)
+오늘(한국 시간): ${today()}
+
+정의석 변리사가 나중에 이 글감을 공부할 때 기다리지 않도록, 공부에 필요한 자료를 미리 모아 둡니다. 순서대로:
+
+1. 원문: 판결문·심결문(뉴스면 보도자료·기사 원문)을 찾습니다. 시도 순서: 후보의 원문 주소 → 대법원 종합법률정보 → 특허법원 판례 → 법원 판결서 공개 → 국가법령정보센터 → KIPRIS 심판 → 기관 보도자료.
+   PDF면 \`curl -L -o "${dir}/원문.pdf" "<주소>"\` 후 \`pdftotext -enc UTF-8 -layout "${dir}/원문.pdf" "${dir}/원문.txt"\`. HTML이면 본문을 ${dir}/원문.txt 로.
+   원문을 읽고 ${dir}/요강.json 을 씁니다: {"source_url":"","pdf":true,"pages":0,"court":"","caseNo":"","decided":"YYYY-MM-DD","holding":"판시사항","summary":"판결요지(쪽수 표시)","statutes":"참조조문","precedents":"참조판례","facts":"사실관계와 절차","key_pages":[{"page":0,"point":""}]}. 못 구하면 {"pdf":false,"reason":"…"}.
+2. 그림: 사건을 이해하는 데 꼭 필요한 그림을 ${dir}/images/ 에 모읍니다(3~8장).
+   - 상표: 양쪽 상표 견본(KIPRIS 상표 이미지), 사용 모습. 특허·실용신안: 대표도면과 쟁점 도면(KIPRIS 공보 도면). 디자인: 양쪽 도면. 뉴스: 제품 사진, 도표.
+   - 판결문 PDF 안의 그림은 \`pdfimages -png "${dir}/원문.pdf" "${dir}/images/p"\` 로 뽑을 수 있습니다. 쓸모있는 것만 목록에 넣습니다(작은 조각, 도장, 로고는 넣지 않음).
+   - 웹 그림은 \`curl -L -A "Mozilla/5.0" -o "${dir}/images/<이름>.jpg" "<주소>"\`. 공식 출처(KIPRIS, 법원, 특허청, 회사·언론 원문)만 씁니다.
+   - ${dir}/그림.json 에 [{"file":"images/<파일>","caption":"무엇인지 한 줄(예: 원고 등록상표 제40-1234567호)","source":"주소 또는 '판결문 p.3'"}] 로 적습니다. 순서는 이해하기 좋은 순서로.
+3. 관련 지식: ${dir}/관련지식.md 를 씁니다. 쟁점(한 줄씩), 관련 조문 원문, 대법원·특허법원 선례 2~4개(같은 점·다른 점), 심사기준의 해당 부분, 실무 체크리스트, 더 파고들 질문 3개. 모든 항목에 출처 URL.
+끝나면 원문·그림·관련 지식을 각각 구했는지 한 줄로 답합니다.`;
+}
+function prepEnqueue(file, c) {
+  const key = prepKey(file, c.id), st = prepState(key);
+  if (st && ["queued", "running", "done"].includes(st.status)) return key;
+  prepWrite(key, { status: "queued", file, id: c.id, title: c.title, queued: new Date().toISOString() });
+  prepQueue.push({ key, file, c }); prepPump(); return key;
+}
+function prepPump() {
+  if (prepRunning || !prepQueue.length) return;
+  const it = prepRunning = prepQueue.shift(), dir = rel(prepDir(it.key));
+  fs.mkdirSync(path.join(prepDir(it.key), "images"), { recursive: true });
+  const st = { status: "running", file: it.file, id: it.c.id, title: it.c.title, started: new Date().toISOString(), activity: [] };
+  prepWrite(it.key, st);
+  const proc = claudeSpawn(["-p", "--output-format", "stream-json", "--verbose", "--model", process.env.PREP_MODEL || MODEL, "--permission-mode", "acceptEdits",
+    "--allowedTools", "WebSearch", "WebFetch", "Read", "Glob", "Write", "Edit", "Bash(curl:*)", "Bash(pdftotext:*)", "Bash(pdfimages:*)"]);
+  it.proc = proc;
+  let buf = ""; const short = (v) => String(v || "").replace(/\s+/g, " ").slice(0, 90);
+  proc.stdout.on("data", (b) => {
+    buf += b.toString("utf8"); let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue;
+      let m; try { m = JSON.parse(line); } catch { continue; }
+      if (m.type === "assistant") for (const x of m.message?.content || []) if (x.type === "tool_use") {
+        const a = x.input || {}; st.activity.push({ WebSearch: "검색: " + short(a.query), WebFetch: "열기: " + short(a.url), Read: "읽기: " + short(a.file_path), Write: "쓰기: " + short(a.file_path), Edit: "고치기: " + short(a.file_path), Bash: "받기: " + short(a.command) }[x.name] || x.name);
+        st.activity = st.activity.slice(-20); prepWrite(it.key, st);
+      }
+      if (m.type === "result") st.summary = String(m.result || "").slice(0, 600);
+    }
+  });
+  proc.on("error", (e) => { st.summary = "실행 실패: " + e.message; });
+  proc.on("close", (code) => {
+    st.status = code === 0 ? "done" : "failed"; st.ended = new Date().toISOString(); prepWrite(it.key, st);
+    prepRunning = null; prepPump();
+  });
+  proc.stdin.end(prepPrompt(it.c, dir));
+}
+// 글감 찾기가 끝나면 그 회차의 새 후보를 자동으로 줄 세웁니다(.env PREP_AUTO=0 이면 끔).
+function prepAfterScout(since) {
+  if (process.env.PREP_AUTO === "0") return;
+  for (const r of readRounds()) {
+    if (r.source || !fs.existsSync(path.join(SCOUT, r.file)) || fs.statSync(path.join(SCOUT, r.file)).mtimeMs < since) continue;
+    for (const c of r.candidates) if ((c.status || "new") === "new") prepEnqueue(r.file, c);
+  }
+}
 
 // ── 리뷰: 작품 이름만 넣으면 Claude가 기본 정보와 공식 포스터·표지를 찾아 review-tmp/<번호>/ 에 둡니다.
 //    별점·본 날·코멘트를 넣고 저장하면 src/notes/reviews/<본 날>-<슬러그>.md 와 images/<슬러그>.jpg 가 됩니다.
@@ -316,16 +408,19 @@ const front = (text) => {
 };
 const slugOf = (file) => path.basename(file, ".md").replace(/^\d{4}-\d{2}-\d{2}-/, "");
 const noteFolder = (abs) => { const r = path.relative(path.join(SRC, "notes"), abs).split(path.sep); return r.length > 1 ? r[0] : ""; };
-const urlOf = (abs, fm) => abs.includes(`${path.sep}wiki${path.sep}`) ? `/wiki/${slugOf(abs)}/` : `/notes/${fm.section || noteFolder(abs) || "thoughts"}/${slugOf(abs)}/`;
+const urlOf = (abs, fm) => { if (abs.includes(`${path.sep}wiki${path.sep}`)) return `/wiki/${slugOf(abs)}/`;
+  const sec = fm.section || noteFolder(abs) || "thoughts";
+  return sec === "reviews" ? `/notes/reviews/#${path.basename(abs, ".md")}` : `/notes/${sec}/${slugOf(abs)}/`; }; // 리뷰는 따로 페이지 없이 리뷰 페이지의 카드로
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
-const run = (cmd, args) => new Promise((ok) => execFile(cmd, args, { cwd: ROOT, shell: isWin, maxBuffer: 4e6 }, (err, stdout, stderr) =>
+// git은 셸 없이 바로 실행합니다(Windows에서 셸을 거치면 띄어쓰기 있는 기록 메모가 쪼개져 commit이 실패함).
+const run = (cmd, args) => new Promise((ok) => execFile(cmd, args, { cwd: ROOT, shell: false, windowsHide: true, maxBuffer: 4e6 }, (err, stdout, stderr) =>
   ok({ ok: !err, out: `${stdout || ""}${stderr || ""}`.trim() })));
 
 const listPosts = () => [...walk(path.join(SRC, "wiki")), ...walk(path.join(SRC, "notes"))].map((abs) => {
   const fm = front(fs.readFileSync(abs, "utf8"));
   const isWiki = abs.includes(`${path.sep}wiki${path.sep}`);
   return {
-    path: rel(abs), title: fm.title || slugOf(abs), date: fm.updated || fm.date || "",
+    path: rel(abs), title: fm.title || slugOf(abs), date: fm.updated || fm.date || "", mtime: fs.statSync(abs).mtimeMs,
     kind: isWiki ? "wiki" : fm.section || noteFolder(abs) || "thoughts", draft: fm.draft === "true", url: urlOf(abs, fm)
   };
 }).sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -346,7 +441,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && p === "/") return send(res, 200, fs.readFileSync(path.join(ROOT, "editor/index.html")), "text/html; charset=utf-8");
     if (req.method === "GET" && p === "/api/config") return send(res, 200, {
       previewPort: PREVIEW_PORT, title: site.title, guestbook: Boolean(GB.api && GB.token),
-      kinds: [{ key: "wiki", name: "IP 위키" }, ...site.noteSections.map((s) => ({ key: s.key, name: s.name }))],
+      kinds: [{ key: "wiki", name: "IP 위키", blurb: "특허·상표·디자인 개념 정리. 한 번 쓰고 계속 고쳐 가는 글" }, ...site.noteSections.map((s) => ({ key: s.key, name: s.name, blurb: s.blurb }))],
       wikiCategories: site.wikiCategories
     });
     if (req.method === "GET" && p === "/api/posts") return send(res, 200, listPosts());
@@ -411,7 +506,20 @@ const server = http.createServer(async (req, res) => {
       const card = rel(safeStudy(u.searchParams.get("path"))), d = path.join(ROOT, filesDir(card));
       const rd = (f) => fs.existsSync(path.join(d, f)) ? fs.readFileSync(path.join(d, f), "utf8") : "";
       const job = [...jobs.values()].reverse().find((j) => j.card === card);
-      return send(res, 200, { dir: filesDir(card), pdf: fs.existsSync(path.join(d, "원문.pdf")), text: rd("원문.txt").slice(0, 400000), digest: readJson(path.join(d, "요강.json"), null), knowledge: rd("관련지식.md"), chat: readJson(path.join(d, "대화.json"), { turns: [] }).turns, job: jobView(job), model: MODEL });
+      // 글감 자료를 받는 중에 카드를 만들었으면, 다 받은 뒤 빠진 파일을 채웁니다.
+      const pk = fs.existsSync(path.join(d, "글감자료.txt")) ? fs.readFileSync(path.join(d, "글감자료.txt"), "utf8").trim() : "";
+      const pst = pk ? prepState(pk) : null;
+      if (pst?.status === "done" && !fs.existsSync(path.join(d, "글감자료-복사됨"))) {
+        fs.cpSync(prepDir(pk), d, { recursive: true, force: false, filter: (f) => !f.endsWith("prep.json") }); fs.writeFileSync(path.join(d, "글감자료-복사됨"), "");
+      }
+      const images = imagesOf(d).map((x) => ({ ...x, url: `/api/study/img?path=${encodeURIComponent(card)}&f=${encodeURIComponent(x.file)}` }));
+      return send(res, 200, { prep: pst && pst.status !== "done" ? { status: pst.status, activity: (pst.activity || []).slice(-3) } : null, images, dir: filesDir(card), pdf: fs.existsSync(path.join(d, "원문.pdf")), text: rd("원문.txt").slice(0, 400000), digest: readJson(path.join(d, "요강.json"), null), knowledge: rd("관련지식.md"), chat: readJson(path.join(d, "대화.json"), { turns: [] }).turns, job: jobView(job), model: MODEL });
+    }
+    if (req.method === "GET" && p === "/api/study/img") {
+      const d = path.join(ROOT, filesDir(rel(safeStudy(u.searchParams.get("path"))))), f = path.resolve(d, u.searchParams.get("f") || "");
+      if (!f.startsWith(d + path.sep)) return send(res, 403, { error: "자료 폴더 밖" });
+      const t = fs.existsSync(f) && imgType(f); if (!t) return send(res, 404, { error: "그림이 없습니다" });
+      res.writeHead(200, { "Content-Type": { jpg: "image/jpeg", png: "image/png", webp: "image/webp" }[t] }); return fs.createReadStream(f).pipe(res);
     }
     if (req.method === "GET" && p === "/api/study/pdf") {
       const d = path.join(ROOT, filesDir(rel(safeStudy(u.searchParams.get("path"))))), f = path.join(d, "원문.pdf");
@@ -436,18 +544,35 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (req.method === "POST" && p === "/api/study/new") {
-      const { content } = JSON.parse((await readBody(req)).toString("utf8"));
+      const { content, prep } = JSON.parse((await readBody(req)).toString("utf8"));
       fs.mkdirSync(STUDY, { recursive: true });
       let abs = path.join(STUDY, `${today()}-${Date.now().toString(36)}.md`);
       fs.writeFileSync(abs, content);
+      // 글감에서 미리 받아 둔 자료가 있으면 카드 자료 폴더로 복사(받는 중이면 끝난 뒤 다시 복사)
+      if (prep && fs.existsSync(prepDir(prep))) { const to = path.join(ROOT, filesDir(rel(abs)));
+        fs.cpSync(prepDir(prep), to, { recursive: true, filter: (f) => !f.endsWith("prep.json") });
+        fs.writeFileSync(path.join(to, "글감자료.txt"), prep); }
       return send(res, 200, { path: rel(abs) });
     }
     // ── 글감함
     if (req.method === "GET" && p === "/api/scout") {
-      const files = fs.existsSync(SCOUT) ? fs.readdirSync(SCOUT).filter((f) => /candidates.*\.json$/.test(f)).sort().reverse() : [];
-      const rounds = files.map((f) => { try { const j = JSON.parse(fs.readFileSync(path.join(SCOUT, f), "utf8")); return { file: f, date: j.date || f.slice(0, 10), note: j.note || "", candidates: Array.isArray(j) ? j : j.candidates || [] }; } catch (e) { return { file: f, date: f.slice(0, 10), error: "읽을 수 없는 파일: " + e.message, candidates: [] }; } });
-      rounds.push(...jeongstarRounds());
-      return send(res, 200, { jeongstar: !!JS_DIR, skill: fs.existsSync(path.join(SCOUT, "SKILL.md")), job: scoutJob && { running: scoutJob.running, started: scoutJob.started, ended: scoutJob.ended, code: scoutJob.code, log: scoutJob.log.slice(-4000) }, rounds });
+      const rounds = readRounds();
+      for (const r of rounds) for (const c of r.candidates) c.prep = prepView(r.file, c);
+      return send(res, 200, { jeongstar: !!JS_DIR, skill: fs.existsSync(path.join(SCOUT, "SKILL.md")), queue: prepQueue.length + (prepRunning ? 1 : 0), job: scoutJob && { running: scoutJob.running, started: scoutJob.started, ended: scoutJob.ended, code: scoutJob.code, log: scoutJob.log.slice(-4000) }, rounds });
+    }
+    if (req.method === "POST" && p === "/api/scout/prep") {
+      const { file, id } = JSON.parse((await readBody(req)).toString("utf8"));
+      const c = readRounds().find((r) => r.file === file)?.candidates.find((x) => x.id === id);
+      if (!c) return send(res, 404, { error: "후보가 없습니다" });
+      const key = prepKey(file, id), st = prepState(key);
+      if (st?.status === "failed" || st?.status === "done") prepWrite(key, { ...st, status: "retry" });
+      return send(res, 200, { key: prepEnqueue(file, c) });
+    }
+    if (req.method === "GET" && p === "/api/scout/img") {
+      const d = prepDir(u.searchParams.get("key")), f = path.resolve(d, u.searchParams.get("f") || "");
+      if (!f.startsWith(d + path.sep)) return send(res, 403, { error: "자료 폴더 밖" });
+      const t = fs.existsSync(f) && imgType(f); if (!t) return send(res, 404, { error: "그림이 없습니다" });
+      res.writeHead(200, { "Content-Type": { jpg: "image/jpeg", png: "image/png", webp: "image/webp" }[t] }); return fs.createReadStream(f).pipe(res);
     }
     if (req.method === "POST" && p === "/api/scout/run") {
       if (scoutJob?.running) return send(res, 409, { error: "이미 글감을 찾는 중입니다" });
@@ -506,8 +631,10 @@ const server = http.createServer(async (req, res) => {
       const branch = (await run("git", ["rev-parse", "--abbrev-ref", "HEAD"])).out;
       if (branch !== "main") return send(res, 400, { error: `지금 브랜치가 ${branch}입니다. main에서만 발행합니다.` });
       for (const args of [["add", "--", "src"], ["commit", "-m", message || `글 업데이트 ${today()}`], ["pull", "--rebase", "--autostash"], ["push"]]) {
+        // 올릴 글이 없으면 commit은 건너뜁니다(편집기 코드처럼 src 밖 파일이 바뀌어 있어도).
+        if (args[0] === "commit" && !(await run("git", ["diff", "--cached", "--name-only"])).out) { steps.push({ step: "git commit", ok: true, out: "새로 올릴 글 없음" }); continue; }
         const r = await run("git", args); steps.push({ step: `git ${args[0]}`, ...r });
-        if (!r.ok && !(args[0] === "commit" && /nothing to commit/.test(r.out))) return send(res, 500, { error: `git ${args[0]} 실패`, steps });
+        if (!r.ok) return send(res, 500, { error: `git ${args[0]} 실패`, steps });
       }
       return send(res, 200, { ok: true, steps });
     }

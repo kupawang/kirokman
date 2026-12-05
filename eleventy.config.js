@@ -107,6 +107,8 @@ export default function (eleventyConfig) {
     for (const p of arr || []) { const d = toDate(p.date); const k = `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}`; if (!m.has(k)) m.set(k, []); m.get(k).push(p); }
     return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([month, items]) => ({ month, items }));
   });
+  // 글 주소. 리뷰는 따로 페이지가 없어서 리뷰 페이지의 그 카드로 갑니다.
+  eleventyConfig.addFilter("href", (p) => p.url || (p.data.section === "reviews" ? `/notes/reviews/#${p.fileSlug}` : ""));
   eleventyConfig.addFilter("workKind", (t) => ({ Book: "책", Movie: "영화", TVSeries: "드라마", Article: "글" })[t] || "");
 
   // 날짜
@@ -144,7 +146,7 @@ export default function (eleventyConfig) {
   );
   eleventyConfig.addCollection("notes", (api) => published(api, "src/notes/**/*.md").reverse());
   eleventyConfig.addCollection("feed", (api) =>
-    [...published(api, "src/wiki/**/*.md"), ...published(api, "src/notes/**/*.md")].sort(
+    [...published(api, "src/wiki/**/*.md"), ...published(api, "src/notes/**/*.md").filter((p) => p.url)].sort(
       (a, b) => b.date - a.date
     )
   );
