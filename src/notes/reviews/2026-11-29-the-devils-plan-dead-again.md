@@ -12,5 +12,5 @@ poster: ./images/the-devils-plan-dead-again.jpg
 posterSource: "https://www.soompi.com/article/1877538wpp/watch-the-devils-plan-dead-again-announces-release-date-with-new-teasers"
 sourceUrl: "https://ko.wikipedia.org/wiki/%EB%8D%B0%EB%B8%94%EC%8A%A4_%ED%94%8C%EB%9E%9C:_%EB%8D%B0%EB%93%9C_%EC%96%B4%EA%B2%8C%EC%9D%B8"
 rating: 4
-comment: "거짓말과 정치질 없이는 살아남을 수 없는 건 현실의 반영인가.  과정이 별로여도 결국 결과가 좋으면 멋져지는 것도 현실의 반영일까."
+comment: "거짓말과 정치질 없이는 살아남을 수 없는 건 현실의 반영인가.   지저분해도 결과가 좋으면 미화되는 것도."
 ---
