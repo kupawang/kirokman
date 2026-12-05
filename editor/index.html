@@ -168,6 +168,8 @@
   #rlist .grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:.4rem; }
   #rlist a { display:block; aspect-ratio:2/3; border-radius:3px; overflow:hidden; background:var(--soft); position:relative; outline-offset:2px; }
   #rlist a.on { outline:2px solid var(--fg); }
+  #rlist .del { position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:50%; background:rgba(0,0,0,.65); color:#fff; font-size:14px; line-height:19px; text-align:center; font-weight:400; cursor:pointer; }
+  #rlist .del:hover { background:#000; }
   #rlist img { width:100%; height:100%; object-fit:cover; display:block; }
   #rlist a span { position:absolute; inset:auto 0 0 0; font-size:10px; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.7)); padding:.6rem .25rem .15rem; line-height:1.25; }
   #rform { padding:1.4rem 1.8rem 4rem; max-width:50rem; }
@@ -255,9 +257,9 @@
 
 <div id="reviews">
   <div class="col side">
-    <input id="rq" placeholder="작품 이름 (예: 블루 자이언트 10권)">
+    <input id="rq" placeholder="소개 페이지 링크 (교보·알라딘·예스24·왓챠피디아 등)">
     <div style="display:flex;gap:.4rem"><select id="rkind" style="flex:1"><option value="">종류 자동</option><option value="Book">책</option><option value="Movie">영화</option><option value="TVSeries">드라마·시리즈</option></select><button class="primary" id="rfind">찾기</button></div>
-    <small>이 컴퓨터의 Claude가 기본 정보와 공식 포스터(책은 표지)를 찾아 옵니다. 1~2분 걸립니다.</small>
+    <small><b>링크를 넣으면</b> 그 페이지만 읽어 제목·포스터·정보를 채웁니다(보통 10~30초). 작품 이름만 넣으면 Claude가 검색해서 찾습니다(1~2분).</small>
     <div id="rjob"></div>
     <button id="rmanual" style="font-size:12px">직접 입력하기</button>
     <div id="rlist"></div>
@@ -754,7 +756,7 @@ async function rList() {
     `<a href="#" data-p="${esc(r.path)}" class="${rcur?.path === r.path ? "on" : ""}" title="${esc(r.title)} ${esc(r.rating)}">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : ""}<span>${esc(r.title)}${r.draft ? " (초안)" : ""}</span></a>`).join("")}</div>`).join("")
     : `<small style="display:block;margin-top:1rem">아직 리뷰가 없습니다.</small>`;
   if (tmps.length) $("#rlist").insertAdjacentHTML("afterbegin", `<h4>찾아 두고 아직 저장 안 함</h4><div class="grid">${tmps.map((t) =>
-    `<a href="#" data-tmp="${esc(t.id)}" class="${rcur?.tmp === t.id ? "on" : ""}" title="${esc(t.title)}">${t.poster ? `<img src="${esc(t.poster)}" alt="">` : ""}<span>${esc(t.title)}</span></a>`).join("")}</div>`);
+    `<a href="#" data-tmp="${esc(t.id)}" class="${rcur?.tmp === t.id ? "on" : ""}" title="${esc(t.title)}">${t.poster ? `<img src="${esc(t.poster)}" alt="">` : ""}<span>${esc(t.title)}</span><b class="del" title="지우기">×</b></a>`).join("")}</div>`);
 }
 async function rLoadTmp(id) {
   const t = await api("/api/review/tmp?id=" + id); if (!t.info) return;
@@ -762,7 +764,11 @@ async function rLoadTmp(id) {
   rForm(t.info.alternatives || [], t.info.note || ""); rList();
   if (!t.poster) $("#rmsg").textContent = "포스터를 못 받았습니다. 그림을 왼쪽 칸에 끌어다 놓으세요.";
 }
-$("#rlist").onclick = async (e) => { const tm = e.target.closest("a[data-tmp]"); if (tm) { e.preventDefault(); return rLoadTmp(tm.dataset.tmp); }
+$("#rlist").onclick = async (e) => { const dl = e.target.closest(".del");
+  if (dl) { e.preventDefault(); e.stopPropagation(); const a = dl.closest("a[data-tmp]"), id = a.dataset.tmp;
+    if (!confirm(`"${a.title || "이 작품"}"을(를) 목록에서 지울까요? 받아 둔 포스터도 함께 지워집니다.`)) return;
+    try { await api("/api/review/tmp?id=" + id, { method: "DELETE" }); if (rcur?.tmp === id) { rcur = null; $("#rform").innerHTML = ""; } rList(); } catch (err) { alert(err.message); } return; }
+  const tm = e.target.closest("a[data-tmp]"); if (tm) { e.preventDefault(); return rLoadTmp(tm.dataset.tmp); }
   const a = e.target.closest("a[data-p]"); if (!a) return; e.preventDefault();
   const r = (await api("/api/reviews")).find((x) => x.path === a.dataset.p); if (!r) return;
   rcur = { path: r.path, tmp: null, poster: r.poster, fields: { title: r.fm.work || r.fm.title, original: r.fm.original, workType: r.fm.workType, creator: r.fm.creator, year: r.fm.year, info: r.fm.info, sourceUrl: r.fm.sourceUrl, posterSource: r.fm.posterSource, slug: r.path.replace(/^.*\/\d{4}-\d{2}-\d{2}-|\.md$/g, "") },
@@ -836,7 +842,7 @@ $("#rfind").onclick = async () => {
 };
 $("#rq").onkeydown = (e) => { if (e.key === "Enter") $("#rfind").click(); };
 $("#rjob").onclick = async (e) => { if (e.target.id === "rstop") { e.preventDefault(); await api("/api/job/stop?id=" + rjobId, { method: "POST" }); } };
-$("#rmanual").onclick = () => { rcur = { path: null, tmp: null, poster: "", fields: { workType: $("#rkind").value || "Book", title: $("#rq").value.trim() }, rating: 0, date: "", comment: "", draft: false }; rForm(); };
+$("#rmanual").onclick = () => { rcur = { path: null, tmp: null, poster: "", fields: { workType: $("#rkind").value || "Book", title: /^https?:/.test($("#rq").value.trim()) ? "" : $("#rq").value.trim() }, rating: 0, date: "", comment: "", draft: false }; rForm(); };
 
 
 // ── 지금: 할 일 목록 (src/_data/now.json)
