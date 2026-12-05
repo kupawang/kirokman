@@ -412,6 +412,22 @@ const urlOf = (abs, fm) => { if (abs.includes(`${path.sep}wiki${path.sep}`)) ret
   const sec = fm.section || noteFolder(abs) || "thoughts";
   return sec === "reviews" ? `/notes/reviews/#${path.basename(abs, ".md")}` : `/notes/${sec}/${slugOf(abs)}/`; }; // 리뷰는 따로 페이지 없이 리뷰 페이지의 카드로
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+
+// ── 지금 페이지: 할 일처럼 체크하면 사이트에 취소선, 결과 링크를 붙일 수 있음
+const NOW = path.join(SRC, "_data", "now.json");
+const readNow = () => { try { return JSON.parse(fs.readFileSync(NOW, "utf8")); } catch { return { updated: today(), intro: "", items: [] }; } };
+function writeNow(d) {
+  const s = (v, n = 300) => String(v ?? "").trim().slice(0, n);
+  const items = (Array.isArray(d.items) ? d.items : []).map((it) => {
+    const link = s(it.link, 1000);
+    if (link && !/^(https?:\/\/|\/)/.test(link)) throw new Error(`링크는 http로 시작하거나 /로 시작해야 합니다: ${link}`);
+    const done = !!it.done;
+    return { area: s(it.area, 20), text: s(it.text), done, doneOn: done ? (s(it.doneOn, 10) || today()) : "", link, linkText: s(it.linkText, 40) };
+  }).filter((it) => it.text);
+  const out = { updated: today(), intro: s(d.intro, 600), items };
+  fs.writeFileSync(NOW, JSON.stringify(out, null, 2) + "\n");
+  return out;
+}
 // git은 셸 없이 바로 실행합니다(Windows에서 셸을 거치면 띄어쓰기 있는 기록 메모가 쪼개져 commit이 실패함).
 const run = (cmd, args) => new Promise((ok) => execFile(cmd, args, { cwd: ROOT, shell: false, windowsHide: true, maxBuffer: 4e6 }, (err, stdout, stderr) =>
   ok({ ok: !err, out: `${stdout || ""}${stderr || ""}`.trim() })));
@@ -462,6 +478,9 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { path: rel(abs) });
     }
     // ── 리뷰
+    // 지금 페이지(할 일 목록): src/_data/now.json
+    if (req.method === "GET" && p === "/api/now") return send(res, 200, readNow());
+    if (req.method === "PUT" && p === "/api/now") return send(res, 200, writeNow(JSON.parse((await readBody(req)).toString("utf8"))));
     if (req.method === "GET" && p === "/api/reviews") return send(res, 200, listReviews());
     if (req.method === "POST" && p === "/api/review/lookup") {
       const { query, kind } = JSON.parse((await readBody(req)).toString("utf8"));
