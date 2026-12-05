@@ -7,6 +7,6 @@ layout: layouts/base.njk
 <p class="lede">위키 바깥의 기록. {% for s in site.noteSections %}<a href="/notes/{{ s.key }}/">{{ s.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
 <ul class="rows">
 {% for p in collections.notes %}{% set sec = site.noteSections | findBy("key", p.data.section) %}
-<li><a href="{{ p.url }}">{{ p.data.title }}{% if p.data.rating %}<span class="stars">{{ p.data.rating | stars }}</span>{% endif %}<span class="tag">{{ sec.name }}</span></a><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time></li>
+<li><a href="{{ p | href }}">{{ p.data.title }}{% if p.data.rating %}<span class="stars">{{ p.data.rating | stars }}</span>{% endif %}<span class="tag">{{ sec.name }}</span></a><time datetime="{{ p.date | isoDate }}">{{ p.date | isoDate }}</time></li>
 {% endfor %}
 </ul>

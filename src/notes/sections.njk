@@ -20,7 +20,7 @@ eleventyComputed:
 <section class="month">
 <h2 class="month-title">{{ g.month }}</h2>
 <div class="posters">{% asyncEach p in g.items %}
-<a class="poster-card" href="{{ p.url }}" aria-describedby="pop-{{ p.fileSlug }}">
+<div class="poster-card" id="{{ p.fileSlug }}" tabindex="0" aria-describedby="pop-{{ p.fileSlug }}">
 <span class="poster">{% poster p, "6.5rem" %}</span>
 <span class="pop" id="pop-{{ p.fileSlug }}" role="tooltip">
 <strong class="pop-title">{{ p.data.work or p.data.title }}</strong>
@@ -31,14 +31,16 @@ eleventyComputed:
 {% if p.data.comment %}<span class="pop-comment">{{ p.data.comment }}</span>{% endif %}
 <span class="pop-date">{{ p.date | isoDate | replace("-", ".") }} 봄</span>
 </span>
-</a>{% endeach %}
+</div>{% endeach %}
 </div>
 </section>
 {% endeach %}
 <script>
-/* 팝업을 포스터 바로 위에 띄우되, 화면 밖으로 나가면 옆·아래로 비켜 줍니다. 터치 화면은 한 번 누르면 팝업, 두 번 누르면 이동. */
+/* 포스터에 마우스를 올리면(폰은 누르면) 그 자리 위에 팝업. 화면 밖으로 나가면 옆·아래로 비켜 줍니다.
+   첫 화면에서 포스터를 누르고 오면(#주소) 그 리뷰의 팝업을 띄워 둡니다. 리뷰는 따로 페이지가 없습니다. */
 (() => {
-  const cards = document.querySelectorAll(".poster-card");
+  const cards = [...document.querySelectorAll(".poster-card")];
+  let pinned = null;
   const place = (card) => {
     const pop = card.querySelector(".pop"); if (!pop) return;
     pop.style.left = "0px"; pop.style.top = "0px"; card.classList.add("open");
@@ -49,17 +51,24 @@ eleventyComputed:
     if (y < m) y = c.bottom + 8;
     pop.style.left = (x - c.left) + "px"; pop.style.top = (y - c.top) + "px";
   };
-  const close = (card) => card.classList.remove("open");
+  const close = (card) => { if (card !== pinned) card.classList.remove("open"); };
+  const unpin = () => { const p = pinned; pinned = null; if (p) p.classList.remove("open"); };
   cards.forEach((card) => {
-    card.addEventListener("mouseenter", () => place(card));
+    card.addEventListener("mouseenter", () => { unpin(); place(card); });
     card.addEventListener("mouseleave", () => close(card));
     card.addEventListener("focus", () => place(card));
     card.addEventListener("blur", () => close(card));
-    card.addEventListener("touchend", (e) => {
-      if (!card.classList.contains("open")) { e.preventDefault(); cards.forEach(close); place(card); }
-    });
+    card.addEventListener("touchstart", (e) => { e.stopPropagation(); const was = card.classList.contains("open"); unpin(); cards.forEach((c) => c.classList.remove("open")); if (!was) { pinned = card; place(card); } }, { passive: true });
   });
-  document.addEventListener("touchstart", (e) => { if (!e.target.closest(".poster-card")) cards.forEach(close); }, { passive: true });
+  document.addEventListener("touchstart", () => { unpin(); cards.forEach((c) => c.classList.remove("open")); }, { passive: true });
+  const fromHash = () => {
+    const card = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!card || !card.classList.contains("poster-card")) return;
+    unpin(); card.scrollIntoView({ block: "center" });
+    requestAnimationFrame(() => { pinned = card; place(card); card.classList.add("hit"); setTimeout(() => card.classList.remove("hit"), 1600); });
+  };
+  window.addEventListener("hashchange", fromHash);
+  if (document.readyState === "complete") fromHash(); else window.addEventListener("load", fromHash);
 })();
 </script>
 {% elif items.length %}

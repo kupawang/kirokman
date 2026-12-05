@@ -30,6 +30,6 @@ permalink: /
 <a class="sec-title" href="/notes/reviews/">리뷰</a>
 {# 첫 화면 리뷰 진열대: 포스터 가로 스크롤, 아래 노란 별점 #}
 <div class="shelf" tabindex="0" aria-label="최근 리뷰">{% asyncEach p in items %}
-<a class="shelf-item" href="{{ p.url }}" title="{{ p.data.work or p.data.title }}"><span class="poster">{% poster p, "7.5rem" %}</span>{% if p.data.rating %}{{ p.data.rating | rate | safe }}{% endif %}</a>{% endeach %}
+<a class="shelf-item" href="{{ p | href }}" title="{{ p.data.work or p.data.title }}"><span class="poster">{% poster p, "7.5rem" %}</span>{% if p.data.rating %}{{ p.data.rating | rate | safe }}{% endif %}</a>{% endeach %}
 </div>
 {% endif %}
