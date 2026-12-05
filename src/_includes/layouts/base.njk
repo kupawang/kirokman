@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{% set pageTitle = (title + " · " + site.title) if title and page.url != "/" else (site.title + " · " + site.tagline) %}
+{% set pageTitle = (title + " · " + site.tabTitle) if title and page.url != "/" else site.tabTitle %}
 {% set pageDesc = summary or description or site.description %}
 <title>{{ pageTitle }}</title>
 <meta name="description" content="{{ pageDesc }}">
 <meta name="author" content="{{ site.author.name }}">
 {% if not site.indexing %}<meta name="robots" content="noindex, nofollow">{% endif %}
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="canonical" href="{{ page.url | absUrl }}">
 <link rel="alternate" type="application/atom+xml" title="{{ site.title }}" href="/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -2,6 +2,7 @@
 // 배포 환경변수(SITE_URL, SITE_INDEXING)로 덮어쓸 수도 있습니다.
 export default {
   title: "정의 석 JUSTICE STONE",          // 사이트 이름 (브라우저 탭·검색 결과)
+  tabTitle: "JUSTICE STONE",               // 브라우저 탭에 쓰는 짧은 이름 (2026-12-05)
   titleKo: "정의 석",                      // 맨 위 이름 첫 줄
   titleEn: "JUSTICE STONE",                // 맨 위 이름 둘째 줄
   tagline: "지식재산을 공부하며 남기는 위키와 기록",
