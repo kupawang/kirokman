@@ -130,6 +130,31 @@
   .prep figure, .gallery figure { margin:0; } .prep img, .gallery img { width:100%; aspect-ratio:4/3; object-fit:contain; background:#fff; border:1px solid var(--line); border-radius:4px; display:block; }
   .prep figcaption, .gallery figcaption { font-size:11.5px; color:var(--muted); margin-top:.25rem; line-height:1.4; } .gallery figcaption { font-size:12.5px; color:var(--fg); }
   .gallery figcaption small { display:block; color:var(--muted); }
+  /* 지금(할 일) */
+  #now { display:none; grid-column:1/-1; grid-template-columns:minmax(30rem,1.2fr) minmax(22rem,1fr); min-height:0; }
+  body.now > aside, body.now > main, body.now > section.preview { display:none; }
+  body.now #now { display:grid; }
+  #now .col { overflow:auto; min-height:0; }
+  #now .col + .col { border-left:1px solid var(--line); display:flex; flex-direction:column; }
+  #now iframe { flex:1; border:0; width:100%; background:#fff; }
+  #nform { padding:1.4rem 1.8rem 4rem; max-width:52rem; }
+  #nform h2 { font-size:17px; margin:0 0 .2rem; } #nform > small { color:var(--muted); font-size:12px; display:block; margin-bottom:1rem; }
+  #nform input[type=text], #nform input:not([type]), #nform textarea { font:inherit; border:1px solid var(--line); border-radius:4px; padding:.35rem .5rem; background:#fff; width:100%; min-width:0; }
+  #nform textarea { min-height:3.2rem; }
+  #nitems { list-style:none; margin:1rem 0 .6rem; padding:0; }
+  #nitems li { display:grid; grid-template-columns:1.6rem 5.5rem 1fr auto; gap:.45rem; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--line); }
+  #nitems li .lnk { grid-column:2/-1; display:grid; grid-template-columns:1fr 9rem; gap:.45rem; }
+  #nitems li .lnk input { font-size:12.5px; }
+  #nitems .chk { width:1.25rem; height:1.25rem; border:1.5px solid #aaa; border-radius:4px; background:#fff; padding:0; cursor:pointer; position:relative; }
+  #nitems li.done .chk { background:var(--fg); border-color:var(--fg); }
+  #nitems li.done .chk::after { content:""; position:absolute; left:.36rem; top:.12rem; width:.3rem; height:.62rem; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  #nitems .t { position:relative; }
+  #nitems .t::after { content:""; position:absolute; left:.5rem; width:min(var(--w, 0px), calc(100% - 1rem)); top:50%; height:1.5px; background:var(--fg); transform:scaleX(0); transform-origin:left; transition:transform .45s ease; pointer-events:none; }
+  #nitems li.done .t::after { transform:scaleX(1); }
+  #nitems li.done .t input { color:var(--muted); }
+  #nitems .ops { display:flex; gap:.15rem; } #nitems .ops button { padding:.1rem .4rem; font-size:12px; }
+  #nitems .when { grid-column:2/-1; font-size:11.5px; color:var(--muted); }
+  #nform .btns { display:flex; gap:.5rem; align-items:center; margin-top:1rem; }
   /* 리뷰 */
   #reviews { display:none; grid-column:1/-1; grid-template-columns:19rem 1fr; min-height:0; }
   body.reviews > aside, body.reviews > main, body.reviews > section.preview { display:none; }
@@ -174,6 +199,7 @@
       <button id="m-write" class="on"><b>③ 글쓰기·발행</b><small>사이트의 모든 글</small></button>
     </span>
     <button id="m-reviews" class="solo"><b>리뷰 남기기</b><small>본 책·영화·드라마</small></button>
+    <button id="m-now" class="solo"><b>지금 하는 것</b><small>할 일처럼 체크·결과 링크</small></button>
   </nav>
   <span id="status">불러오는 중…</span>
   <button id="gbbtn" hidden>방명록</button>
@@ -213,6 +239,18 @@
     <ul id="rounds"></ul>
   </div>
   <div class="col"><div id="cands"><p class="empty" style="margin-top:28vh"><b>① 글감 찾기</b><br>Claude가 최근 판례·뉴스에서 글로 쓸 만한 후보를 모아 옵니다.<br><small>왼쪽 "글감 찾기"를 누르세요. 마음에 드는 후보는 "공부 카드로 만들기"를 누르면 ② 공부하기로 넘어갑니다.</small></p></div></div>
+</div>
+
+<div id="now">
+  <div class="col"><div id="nform">
+    <h2>지금 하는 것</h2>
+    <small>사이트의 "지금" 페이지입니다. 다 한 일은 체크하면 사이트에 취소선이 그어지고, 결과물 링크(글·사진·영상 등)를 달 수 있습니다.</small>
+    <label style="font-size:12px;color:var(--muted)">맨 위 한두 줄 (비워도 됩니다)<textarea id="nintro" placeholder="요즘 근황 한두 줄"></textarea></label>
+    <ul id="nitems"></ul>
+    <button id="nadd">+ 할 일 추가</button>
+    <div class="btns"><button class="primary" id="nsave">저장</button><button id="nsavepub">저장하고 발행</button><span id="nmsg" style="color:var(--muted);font-size:12.5px"></span></div>
+  </div></div>
+  <div class="col"><div class="bar"><span class="path">미리보기 /now/</span></div><iframe id="nframe" title="지금 미리보기"></iframe></div>
 </div>
 
 <div id="reviews">
@@ -800,21 +838,62 @@ $("#rq").onkeydown = (e) => { if (e.key === "Enter") $("#rfind").click(); };
 $("#rjob").onclick = async (e) => { if (e.target.id === "rstop") { e.preventDefault(); await api("/api/job/stop?id=" + rjobId, { method: "POST" }); } };
 $("#rmanual").onclick = () => { rcur = { path: null, tmp: null, poster: "", fields: { workType: $("#rkind").value || "Book", title: $("#rq").value.trim() }, rating: 0, date: "", comment: "", draft: false }; rForm(); };
 
+
+// ── 지금: 할 일 목록 (src/_data/now.json)
+let ncur = null;
+async function nLoad() { ncur = await api("/api/now"); nRender(); $("#nframe").src = `http://localhost:${cfg.previewPort}/now/`; }
+function nRender() {
+  $("#nintro").value = ncur.intro || "";
+  $("#nitems").innerHTML = ncur.items.map((it, i) => `<li data-i="${i}" class="${it.done ? "done" : ""}">
+    <button class="chk" title="다 했으면 체크" aria-label="완료"></button>
+    <input data-k="area" value="${esc(it.area)}" placeholder="분류(공부)">
+    <span class="t"><input data-k="text" value="${esc(it.text)}" placeholder="하는 일"></span>
+    <span class="ops"><button data-op="up" title="위로">↑</button><button data-op="down" title="아래로">↓</button><button data-op="del" title="지우기">×</button></span>
+    <span class="lnk"><input data-k="link" value="${esc(it.link)}" placeholder="결과물 링크 (https://… 또는 /notes/…)"><input data-k="linkText" value="${esc(it.linkText)}" placeholder="링크 글자(결과 보기)"></span>
+    ${it.done ? `<span class="when">완료 ${esc((it.doneOn || "오늘 저장하면 오늘 날짜").replaceAll("-", "."))}</span>` : ""}</li>`).join("") || `<small style="color:var(--muted)">아직 할 일이 없습니다. 아래 "+ 할 일 추가"를 누르세요.</small>`;
+  document.querySelectorAll("#nitems .t input").forEach(nStrikeW);
+}
+// 취소선은 글자 길이만큼만 긋기
+const nCtx = document.createElement("canvas").getContext("2d");
+function nStrikeW(inp) { const cs = getComputedStyle(inp); nCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; inp.parentNode.style.setProperty("--w", Math.ceil(nCtx.measureText(inp.value).width + 2) + "px"); }
+$("#nitems").oninput = (e) => { const li = e.target.closest("li"), k = e.target.dataset.k; if (li && k) ncur.items[li.dataset.i][k] = e.target.value; if (k === "text") nStrikeW(e.target); };
+$("#nintro").oninput = (e) => { ncur.intro = e.target.value; };
+$("#nitems").onclick = (e) => {
+  const li = e.target.closest("li"); if (!li) return; const i = Number(li.dataset.i), it = ncur.items[i];
+  if (e.target.closest(".chk")) { it.done = !it.done; it.doneOn = it.done ? new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) : ""; li.classList.toggle("done", it.done); setTimeout(nRender, 480); return; }
+  const op = e.target.dataset.op; if (!op) return;
+  if (op === "del") { if (!confirm(`"${it.text || "빈 줄"}"을(를) 지울까요?`)) return; ncur.items.splice(i, 1); }
+  if (op === "up" && i > 0) [ncur.items[i - 1], ncur.items[i]] = [ncur.items[i], ncur.items[i - 1]];
+  if (op === "down" && i < ncur.items.length - 1) [ncur.items[i + 1], ncur.items[i]] = [ncur.items[i], ncur.items[i + 1]];
+  nRender();
+};
+$("#nadd").onclick = () => { ncur.items.push({ area: "", text: "", done: false, doneOn: "", link: "", linkText: "" }); nRender(); $("#nitems li:last-child input[data-k=text]").focus(); };
+async function nSave(pub) {
+  try {
+    ncur = await api("/api/now", { method: "PUT", body: JSON.stringify(ncur) }); nRender();
+    $("#nmsg").textContent = "저장했습니다. 미리보기는 몇 초 뒤 바뀝니다."; setTimeout(() => { $("#nframe").src = $("#nframe").src; }, 1800); refresh();
+    if (pub) { await $("#publish").onclick(); $("#pubmsg").value = "지금 하는 것 고침"; }
+  } catch (e) { alert("저장 실패: " + e.message); }
+}
+$("#nsave").onclick = () => nSave(false); $("#nsavepub").onclick = () => nSave(true);
+
 // 글감 ↔ 공부방 ↔ 글쓰기
 function setMode(m) {
-  document.body.classList.toggle("study", m === "study"); document.body.classList.toggle("scout", m === "scout"); document.body.classList.toggle("reviews", m === "reviews");
-  for (const k of ["write", "study", "scout", "reviews"]) $("#m-" + k).classList.toggle("on", m === k);
+  document.body.classList.toggle("study", m === "study"); document.body.classList.toggle("scout", m === "scout"); document.body.classList.toggle("reviews", m === "reviews"); document.body.classList.toggle("now", m === "now");
+  for (const k of ["write", "study", "scout", "reviews", "now"]) $("#m-" + k).classList.toggle("on", m === k);
   localStorage.setItem("mode", m);
   if (m === "study") sRefresh().then(() => { const l = localStorage.getItem("lastStudy"); if (l && !scur) sOpen(l).catch(() => {}); });
   if (m === "scout") scoutLoad().catch((e) => say("오류: " + e.message));
   if (m === "reviews") rList().catch((e) => say("오류: " + e.message));
+  if (m === "now") nLoad().catch((e) => say("오류: " + e.message));
 }
 $("#m-reviews").onclick = () => { sSave(); setMode("reviews"); };
+$("#m-now").onclick = () => { sSave(); setMode("now"); };
 $("#m-write").onclick = () => { sSave(); setMode("write"); };
 $("#m-study").onclick = () => setMode("study");
 $("#m-scout").onclick = () => { sSave(); setMode("scout"); };
 
-load().then(() => { const m = localStorage.getItem("mode"); if (["study", "scout", "reviews"].includes(m)) setMode(m); if (cfg.guestbook) { $("#gbbtn").hidden = false; $("#gbstatus").value = "pending"; gbLoad().catch(() => {}); } }).catch((e) => say("오류: " + e.message));
+load().then(() => { const m = localStorage.getItem("mode"); if (["study", "scout", "reviews", "now"].includes(m)) setMode(m); if (cfg.guestbook) { $("#gbbtn").hidden = false; $("#gbstatus").value = "pending"; gbLoad().catch(() => {}); } }).catch((e) => say("오류: " + e.message));
 </script>
 </body>
 </html>

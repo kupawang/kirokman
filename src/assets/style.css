@@ -243,3 +243,16 @@ ul.rows li .line { flex-basis: 100%; color: var(--muted); font-size: .85rem; lin
 .review-rate { margin-top: .5rem !important; } .review-rate .rate { --s: 1rem; } .review-rate b { margin-left: .3rem; }
 .review-comment { margin-top: .6rem !important; color: var(--soft); font-size: 1rem !important; }
 @media (max-width: 30rem) { .posters { grid-template-columns: repeat(4, 1fr); gap: .8rem .55rem; } .shelf-item { flex-basis: 6.6rem; } }
+
+/* 지금 — 할 일 목록 (내용은 src/_data/now.json) */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+ul.todo { list-style: none; margin: 1.4rem 0 0; padding: 0; }
+ul.todo li { display: flex; gap: .7rem; align-items: baseline; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+ul.todo .box { flex: none; width: .95rem; height: .95rem; border: 1.5px solid var(--faint); border-radius: 3px; position: relative; top: .14rem; }
+ul.todo li.done .box { background: var(--fg); border-color: var(--fg); }
+ul.todo li.done .box::after { content: ""; position: absolute; left: .26rem; top: .06rem; width: .26rem; height: .5rem; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+ul.todo .what b { font-weight: 700; margin-right: .2rem; }
+ul.todo li.done .what { color: var(--muted); }
+ul.todo s { text-decoration-thickness: 1.5px; text-decoration-color: var(--fg); }
+ul.todo .result { margin-left: .3rem; font-size: .9rem; color: var(--fg); white-space: nowrap; }
+ul.todo time { margin-left: .4rem; font-size: .8rem; color: var(--faint); font-variant-numeric: tabular-nums; }

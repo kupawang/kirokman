@@ -3,15 +3,21 @@ title: 지금 하는 것
 summary: 요즘 공부하고 만들고 읽는 것.
 permalink: /now/
 layout: layouts/base.njk
-updated: 2026-12-01
+eleventyComputed:
+  updated: "{{ now.updated }}"
 ---
+{#- 내용은 src/_data/now.json 에 있습니다. 편집기 "지금" 화면에서 고칩니다. -#}
 <h1>지금 하는 것</h1>
-<p class="meta">고친 날 <time datetime="{{ updated | isoDate }}">{{ updated | koDate }}</time></p>
-<div class="prose">
-<p>(가끔 고쳐 쓰는 근황 페이지입니다. 아래는 예시이니 바꿔 주세요.)</p>
-<ul>
-<li>공부: 상표 위키 첫 10개 항목 쓰기</li>
-<li>만들기: 작은 나무 스툴</li>
-<li>읽기: </li>
+<p class="meta">고친 날 <time datetime="{{ now.updated | isoDate }}">{{ now.updated | koDate }}</time></p>
+{% if now.intro %}<p class="lede">{{ now.intro }}</p>{% endif %}
+<ul class="todo">
+{%- for it in now.items %}{% if it.text %}
+  <li class="{{ 'done' if it.done }}">
+    <span class="box" aria-hidden="true"></span>
+    <span class="what">{% if it.area %}<b>{{ it.area }}</b> {% endif %}{% if it.done %}<s>{{ it.text }}</s>{% else %}{{ it.text }}{% endif %}
+    {%- if it.done %}<span class="visually-hidden"> (완료)</span>{% endif %}
+    {%- if it.link %} <a class="result" href="{{ it.link }}">{{ it.linkText or ('결과 보기' if it.done else '보러 가기') }} →</a>{% endif %}
+    {%- if it.done and it.doneOn %} <time datetime="{{ it.doneOn }}">{{ it.doneOn | replace("-", ".") }}</time>{% endif %}</span>
+  </li>
+{%- endif %}{% endfor %}
 </ul>
-</div>
